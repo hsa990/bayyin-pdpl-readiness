@@ -13,6 +13,7 @@ This is a functional portfolio demo and an educational tool. It is not legal adv
 | ![Dashboard](docs/screenshots/dashboard.png) | ![One question with its answer, evidence and review](docs/screenshots/assessment.png) |
 | **The hall seen from above** | **Arabic, right to left** |
 | ![Light forms twenty lines on the floor, and lines with open questions stop at an amber mark](docs/screenshots/gaps.png) | ![Arabic dashboard](docs/screenshots/dashboard-ar.png) |
+| ![A beam of light passes the answer and stops at amber glass, because the evidence does not support it](docs/screenshots/bench.png) | |
 
 ## What you can do
 
@@ -63,8 +64,8 @@ tests, e2e      Unit tests and browser tests
 ```
 
 - The dashboard, report preview and PDF read the same report model and metrics, so they cannot disagree.
-- The 3D scene is live, not a video. Each of the 20 glass slabs is a real question from the demo data, and light passes through a slab only where the answer, its evidence and the review agree. Seen from above, the floor becomes a page of 20 lines, and those still open stop at an amber mark. Scrolling moves the camera, and selecting a slab opens its question.
-- The hall itself is not a 3D model. Its floor, walls, light, reflections and glass are calculated in shaders in [`src/components/marketing/film`](src/components/marketing/film), so there are no model or image files to download. WebGL loads only when idle on capable devices, draws only while something changes, and lowers its own quality if frames run slow. Otherwise, and with reduced motion, an SVG drawn from the same camera and layout is shown.
+- The 3D scene is live, not a video. Each of the 20 glass slabs is a real question from the demo data, and light passes through a slab only where the answer, its evidence and the review agree. Seen from above, the floor becomes a page of 20 lines, and those still open stop at an amber mark. Scrolling moves the camera, the pointer moves the sun or carries a lamp, and selecting a slab opens its question. Neither the sun nor the lamp can push light through a slab: only the record does that.
+- The hall itself is not a 3D model. Its floor, walls, light, reflections and glass are calculated in shaders in [`src/components/marketing/film`](src/components/marketing/film), so there are no model or image files to download. WebGL loads only when idle on capable devices, draws only while the hall is on screen, and lowers its own quality if frames run slow. A button at the bottom of the page pauses everything that moves by itself. Without WebGL, and with reduced motion, an SVG drawn from the same camera and layout is shown.
 - The product name lives in one place, [`src/lib/site.ts`](src/lib/site.ts). It is a working name whose legal availability has not been checked.
 
 ### Data and persistence
@@ -99,7 +100,7 @@ npm run test:e2e                 # needs the production build above
 
 To test a deployment, set `E2E_BASE_URL` to its address before running `npm run test:e2e`.
 
-The browser tests cover the full workflow from answer to exported PDF and reset, import and file rejection, automated WCAG A and AA checks with axe on every page in both languages, overflow at four widths, reduced motion and missing WebGL. Automated checks find only some accessibility problems. No assistive technology testing has been done.
+The browser tests cover the full workflow from answer to exported PDF and reset, import and file rejection, automated WCAG A and AA checks with axe on every page in both languages, overflow at four widths, reduced motion, missing WebGL, the pause button and the interactive record on the landing page. Automated checks find only some accessibility problems. No assistive technology testing has been done.
 
 ## Measured performance
 
@@ -110,6 +111,8 @@ Median of three loads of the live site on 29 December 2026, from one computer wi
 | Landing, desktop, 3D on | 0.7 s / 0.7 s | 0 | 0 ms | 697 KB |
 | Landing, phone size, 4x slower CPU, 1.6 Mbps, 3D on | 1.8 s / 1.8 s | 0.021 | 265 ms | 681 KB |
 | Dashboard, desktop | 0.4 s / 0.5 s | 0 | 0 ms | 608 KB |
+
+The landing page rows were measured before its latest redesign.
 
 ## Limitations
 

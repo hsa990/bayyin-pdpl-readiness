@@ -1,4 +1,4 @@
-import { amberOn, barEnd, buildPoses, cameraAt, DOOR, isFlagged, light, LINTELS, markOf, PAGE, poseAt, SLAB, SLAB_Z, SLIT, SLOPE, WALL, type SlabRecord, type Vec3 } from "./world";
+import { amberOn, barEnd, buildPoses, cameraAt, DOOR, isFlagged, light, LINTELS, markOf, mix, PAGE, poseAt, SLAB, SLAB_Z, SLIT, SLOPE, WALL, type SlabRecord, type Vec3 } from "./world";
 
 /** Where the camera rests while each part of the story is read. */
 const HOLDS = [0, 1, 2, 3, 4, 5];
@@ -57,8 +57,18 @@ export function HallStill({ records, step, dir }: { records: SlabRecord[]; step:
     <svg viewBox={`${-ASPECT} -1 ${ASPECT * 2} 2`} preserveAspectRatio="xMidYMid slice" aria-hidden className="size-full overflow-visible" data-step={step}>
       <defs>
         <linearGradient id="door" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#fbfaf6" />
-          <stop offset="1" stopColor="#e4e6df" />
+          {s < 5 ? (
+            <>
+              <stop offset="0" stopColor="#59869f" />
+              <stop offset="0.4" stopColor="#b4cfd8" />
+              <stop offset="0.86" stopColor="#ffdfc4" />
+            </>
+          ) : (
+            <>
+              <stop offset="0" stopColor="#fbfaf6" />
+              <stop offset="1" stopColor="#e4e6df" />
+            </>
+          )}
         </linearGradient>
         <linearGradient id="glass" x1="0" x2="1" y1="0" y2="1">
           <stop offset="0" stopColor="#2c4f4c" />
@@ -74,6 +84,7 @@ export function HallStill({ records, step, dir }: { records: SlabRecord[]; step:
         </>
       )}
       {poly("door", door(DOOR.y0, DOOR.y1), { fill: "url(#door)", opacity: Math.min(1, n(light.door(s))) })}
+      {s < 5 && poly("dune", [[DOOR.x0 * dir, DOOR.y0, DOOR.z], [DOOR.x1 * dir, DOOR.y0, DOOR.z], [DOOR.x1 * dir, DOOR.y0 + 0.14 * (DOOR.y1 - DOOR.y0), DOOR.z], [mix(DOOR.x0, DOOR.x1, 0.4) * dir, DOOR.y0 + 0.17 * (DOOR.y1 - DOOR.y0), DOOR.z], [DOOR.x0 * dir, DOOR.y0 + 0.13 * (DOOR.y1 - DOOR.y0), DOOR.z]], { fill: "#ab8674", opacity: Math.min(1, n(light.door(s))) })}
       {s < 3.5 && poly("reflection", door(-DOOR.y0, -DOOR.y1), { fill: "url(#door)", opacity: n(light.door(s) * 0.16) })}
       {bar > 0.05 &&
         s < 3.5 &&
@@ -88,7 +99,7 @@ export function HallStill({ records, step, dir }: { records: SlabRecord[]; step:
           );
           return words.map(([x0, x1], k) => {
             if (x1 <= x0) return null;
-            return poly(`bar-${i}-${k}`, flat(x0, x1, SLAB_Z[i]! - w, SLAB_Z[i]! + w), { fill: x0 >= SLAB.x ? "#8fd9be" : "#d6f0e6", opacity: n(Math.min(1, bar) * (mark === "closed" ? 0.3 : mark === "fading" && x0 >= SLAB.x ? 0.45 : 1)) });
+            return poly(`bar-${i}-${k}`, flat(x0, x1, SLAB_Z[i]! - w, SLAB_Z[i]! + w), { fill: x0 >= SLAB.x ? "#8fd9be" : "#ffeed5", opacity: n(Math.min(1, bar) * (mark === "closed" ? 0.3 : mark === "fading" && x0 >= SLAB.x ? 0.45 : 1)) });
           });
         })}
       {slabs.map(({ i, pose }) => {

@@ -11,15 +11,17 @@ export const NEAR_CELLS = 64;
 const HALL = /* glsl */ `
   precision highp float;
   uniform vec4 uA[${COUNT}]; // z, end of the light bar, slit height, mark
-  uniform vec4 uB[${COUNT}]; // slit open, amber on the floor, pointer, 0
+  uniform vec4 uB[${COUNT}]; // slit open, amber on the floor, pointer, how far the line has been read
   uniform int uNear[${NEAR_CELLS}];
   uniform sampler2D uBars;
-  uniform float uBar, uDoor, uDir, uPix;
+  uniform float uBar, uDoor, uDir, uPix, uSlope, uTime, uPaper, uRead;
   uniform vec3 uCam;
+  uniform vec4 uLamp; // position, strength
 
   const vec3 INK = vec3(0.0044, 0.0103, 0.0137);
   const vec3 MINT = vec3(0.274, 0.694, 0.515);
-  const vec3 SUN = vec3(0.80, 1.0, 0.92);
+  const vec3 SUN = vec3(1.0, 0.86, 0.68);
+  const vec3 FILL = vec3(0.004, 0.011, 0.017);
   const vec3 PAPER = vec3(0.92, 0.913, 0.879);
   const vec3 DAY = vec3(1.0, 0.90, 0.74);
   const vec3 AIR = vec3(0.50, 0.80, 0.80);
@@ -33,8 +35,10 @@ const HALL = /* glsl */ `
   int nearest(float z) {
     return uNear[int(clamp((z - ${f(PAGE.z0)}) / ${f(PAGE.z1 - PAGE.z0)} * ${f(NEAR_CELLS)}, 0.0, ${f(NEAR_CELLS - 1)}))];
   }
-  // The slit's opening, as the shadow it throws along x. One row per slab.
-  float words(float x, int i) { return texture2D(uBars, vec2((x + 10.0) / 16.0, (float(i) + 0.5) / ${f(COUNT)})).r; }
+  // The slit's opening by height, one row per slab. The sun's slope decides where that height lands.
+  float words(float h, int i) { return texture2D(uBars, vec2(h / ${f(16 * SLOPE)}, (float(i) + 0.5) / ${f(COUNT)})).r; }
+  // The lamp in the visitor's hand. It reads surfaces and never counts as light through a slab.
+  float lamp(vec3 p) { vec3 d = p - uLamp.xyz; return uLamp.w / (1.0 + dot(d, d) * mix(0.45, 0.12, smoothstep(5.0, 30.0, uCam.y))); }
   float beyond(float x, float mark) {
     if (x < ${f(SLAB.x)}) return 1.0;
     if (mark < 0.5) return 1.0;
@@ -44,6 +48,18 @@ const HALL = /* glsl */ `
   }
   float boxd(vec2 p, vec2 c, vec2 h) { vec2 q = abs(p - c) - h; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
 
+  // What the door opens on. q runs 0 to 1 across and up the opening.
+  vec3 outside(vec2 q) {
+    vec3 c = mix(vec3(1.0, 0.74, 0.55), vec3(0.50, 0.68, 0.76), smoothstep(0.10, 0.48, q.y));
+    c = mix(c, vec3(0.08, 0.24, 0.42), smoothstep(0.40, 1.05, q.y));
+    vec2 k = vec2(q.x * 1.5 - uTime * 0.06, q.y * 6.0);
+    float cloud = smoothstep(0.42, 0.78, vnoise(k) * 0.65 + vnoise(k * 2.3 + 5.0) * 0.35);
+    c = mix(c, vec3(1.0, 0.92, 0.84), cloud * 0.62 * smoothstep(0.14, 0.40, q.y));
+    float dune = 0.12 + 0.05 * vnoise(vec2(q.x * 2.0, 3.0));
+    c = mix(vec3(0.42, 0.25, 0.17), c, smoothstep(dune - 0.004, dune + 0.004, q.y));
+    return mix(c, PAPER, uPaper);
+  }
+
   vec3 ground(vec3 p, float px, out vec3 glow) {
     float page = boxd(p.xz, vec2(${f((PAGE.x0 + PAGE.x1) / 2)}, ${f((PAGE.z0 + PAGE.z1) / 2)}), vec2(${f((PAGE.x1 - PAGE.x0) / 2)}, ${f((PAGE.z1 - PAGE.z0) / 2)}));
     // The floor becomes a page only when seen from above. At eye level it simply goes on.
@@ -52,18 +68,28 @@ const HALL = /* glsl */ `
     float grain = vnoise(p.xz * 1.7) * 0.5 + vnoise(p.xz * 7.0) * 0.5;
     vec3 col = INK * mix(0.42, 0.95 + 0.5 * grain, on);
     col += MINT * 0.018 * above * smoothstep(0.03 + px, 0.0, abs(page));
+    col += FILL * uDoor * (0.35 + 0.65 * grain) * on;
+    float held = lamp(p);
+    col += PAPER * 0.15 * held * (0.5 + 0.8 * grain) * on;
+    // Clouds, seen from above as their shadows on the page.
+    float shade = above > 0.0 ? above * smoothstep(0.42, 0.72, vnoise(p.xz * 0.11 + vec2(uTime * 0.10, uTime * 0.04))) : 0.0;
+    col += FILL * 2.2 * above * on * (1.0 - 0.75 * shade);
     glow = vec3(0.0);
     if (page < 1.5) {
       int i = nearest(p.z);
       vec4 a = uA[i], b = uB[i];
       float dz = abs(p.z - a.x);
       float soft = mix(0.012, 0.055, clamp((p.x + 10.0) / 15.0, 0.0, 1.0)) + px * 0.7;
-      float lit = smoothstep(${f(SLIT.w / 2)} + soft, ${f(SLIT.w / 2)} - soft, dz) * words(p.x, i) * step(-10.0, p.x);
+      float lit = smoothstep(${f(SLIT.w / 2)} + soft, ${f(SLIT.w / 2)} - soft, dz) * words((p.x + 10.0) * uSlope, i) * step(-10.0, p.x);
       float open = b.x * (a.w > 3.5 ? 0.16 : 1.0);
       float through = beyond(p.x, a.w);
-      vec3 tint = p.x > ${f(SLAB.x)} ? mix(SUN, MINT * 1.35, 0.38) : SUN;
-      glow += tint * lit * open * through * uBar * (1.0 + b.z * 0.8);
-      glow += tint * exp(-dz * 3.2) * words(p.x, i) * open * through * uBar * 0.035;
+      vec3 tint = p.x > ${f(SLAB.x)} ? mix(SUN, MINT * 1.45, 0.72) : SUN;
+      // Read line by line: a bright front runs along each one, and beyond() still decides where it ends.
+      float e = (p.x - mix(-10.0, 6.0, b.w)) / 1.1;
+      float pulse = exp(-e * e) * step(0.001, b.w) * step(b.w, 0.999);
+      float bright = uBar * mix(1.0, 0.62 + 1.1 * pulse, uRead) * (1.0 - 0.22 * shade) * (1.0 + 0.5 * held);
+      glow += tint * lit * open * through * bright * (1.0 + b.z * 0.8);
+      glow += tint * exp(-dz * 3.2) * words((p.x + 10.0) * uSlope, i) * open * through * bright * 0.045;
       // Where the light stops.
       float d = boxd(vec2(p.x, p.z), vec2(${f(SLAB.x + 0.3)}, a.x), vec2(0.36, 0.38));
       float solid = smoothstep(px, -px, d);
@@ -92,10 +118,11 @@ const HALL = /* glsl */ `
       // Board-marked concrete, barely there.
       float board = smoothstep(0.02 + px, 0.0, abs(fract(w.y / 1.6) - 0.5) * 1.6 - 0.78);
       col = INK * (0.50 + 0.45 * stone) * (1.0 - 0.25 * board) * mix(1.25, 0.7, w.y / 8.0);
+      col += (FILL * uDoor + PAPER * 0.14 * lamp(w)) * (0.35 + 0.65 * stone);
       int i = nearest(w.z);
       vec4 a = uA[i], b = uB[i];
       float dz = w.z - a.x;
-      float hole = smoothstep(0.15 + px, 0.15 - px, abs(dz)) * words(${f(WALL.x)} + w.y / ${f(SLOPE)}, i);
+      float hole = smoothstep(0.15 + px, 0.15 - px, abs(dz)) * words(w.y, i);
       if (hole > 0.001) {
         // Follow the ray into the thickness of the wall: sky if it gets out, otherwise the lit reveal.
         float edge = rd.z > 0.0 ? 0.15 - dz : -0.15 - dz;
@@ -113,7 +140,7 @@ const HALL = /* glsl */ `
     } else if (end) {
       dist = te;
       float stone = vnoise(e.xy * vec2(1.6, 0.8)) * 0.6 + vnoise(e.xy * 5.0) * 0.4;
-      col = INK * (0.55 + 0.5 * stone);
+      col = INK * (0.55 + 0.5 * stone) + (FILL * uDoor + PAPER * 0.14 * lamp(e)) * (0.35 + 0.65 * stone);
       float d = boxd(e.xy, dc, dh);
       float px = te * uPix + blur;
       // Bright daylight wraps onto the stone around the opening.
@@ -124,7 +151,7 @@ const HALL = /* glsl */ `
       float seen = smoothstep(15.6, 11.5, e.y) * mix(1.0, smoothstep(-9.8, -5.5, e.x), smoothstep(5.0, 8.5, e.y));
       glow *= seen;
       col = mix(INK * 0.62, col, seen);
-      glow = mix(glow, PAPER * uDoor * fall * 1.06, in_);
+      if (in_ > 0.001) glow = mix(glow, outside((e.xy - dc) / (2.0 * dh) + 0.5) * uDoor * fall * 1.06, in_);
       col *= 1.0 - in_;
     }
     if (te > 0.0) {
@@ -177,8 +204,9 @@ export const hallFragment = /* glsl */ `
     vec3 p = uCam + rd * dist;
     if (p.y < 0.01 && rd.y < 0.0) {
       // Polished stone: not quite flat, so reflections stretch and waver a little.
-      vec2 n = vec2(vnoise(p.xz * vec2(5.0, 1.1)) + 0.5 * vnoise(p.xz * vec2(17.0, 3.0)), vnoise(p.xz * 1.6 + 17.0)) - 0.5;
-      vec3 r = reflect(rd, normalize(vec3(n.x * 0.007, 1.0, n.y * 0.012)));
+      vec2 flow = uTime * vec2(0.05, 0.03);
+      vec2 n = vec2(vnoise(p.xz * vec2(5.0, 1.1) + flow * 4.0) + 0.5 * vnoise(p.xz * vec2(17.0, 3.0) - flow * 6.0), vnoise(p.xz * 1.6 + 17.0 + flow * 3.0)) - 0.5;
+      vec3 r = reflect(rd, normalize(vec3(n.x * 0.010, 1.0, n.y * 0.018)));
       float d2;
       vec3 mirror = walls(vec3(p.x, 0.002, p.z), r, 0.22, d2);
       col += mirror * fresnelFloor(-rd.y) * 0.9;
@@ -256,17 +284,19 @@ export const slabFragment = /* glsl */ `
     float glint = 0.5 + 0.5 * vnoise(vec2(vLocal.y * 1.4 + vSlab.x, vSlab.x * 3.1));
     vec3 rimCol = mix(MINT * (0.42 + 0.35 * uDoor), AMBER * 1.5, amber);
     float vert = 0.55 + 0.45 * smoothstep(-2.1, 2.1, vLocal.y);
-    col += rimCol * (line * (0.55 + 0.6 * glint) + inner) * vert * vLight.w * (1.0 + vLight.y * 1.2) * (face ? 1.0 : 0.8);
+    float held = lamp(p);
+    col += rimCol * (line * (0.55 + 0.6 * glint) + inner) * vert * vLight.w * (1.0 + vLight.y * 1.2 + held * 1.8) * (face ? 1.0 : 0.8);
+    if (face) col += PAPER * 0.06 * held;
 
     if (face) {
       // Sunlight on the glass, broken by the lintels. It leaves the other side only if the record holds.
       float home = vLight.x;
       float strip = smoothstep(${f(SLIT.w / 2)} + 0.02 + px, ${f(SLIT.w / 2)} - 0.02, abs(vLocal.z));
       float y = p.y;
-      float hit = strip * words(${f(SLAB.x)} + y / ${f(SLOPE)}, i) * home * uB[i].x * uBar * (a.w > 3.5 ? 0.16 : 1.0);
+      float hit = strip * words(y + ${f(SLAB.x - WALL.x)} * uSlope, i) * home * uB[i].x * uBar * (a.w > 3.5 ? 0.16 : 1.0);
       bool sunSide = vLocalN.x * uDir < 0.0;
       float leaves = a.w < 0.5 ? 1.0 : a.w < 1.5 ? 0.30 : 0.0;
-      col += mix(SUN, MINT * 1.4, 0.3) * hit * (sunSide ? 0.85 : leaves);
+      col += mix(SUN, MINT * 1.4, sunSide ? 0.12 : 0.72) * hit * (sunSide ? 0.85 : leaves);
 
       // The question itself, etched. Always reads the right way round from either side.
       if (vSlab.w < 0.5) {
@@ -274,7 +304,7 @@ export const slabFragment = /* glsl */ `
         vec2 uv = vec2(vLocal.z * right.z / ${f(SLAB.d)} + 0.5, vLocal.y / ${f(SLAB.h)} + 0.5);
         vec2 cell = vec2(i % 10, 1 - i / 10);
         float ink = texture2D(uText, (cell + uv) / vec2(10.0, 2.0)).r;
-        col += mix(MINT * 1.1 + 0.15, AMBER * 1.6, amber) * ink * vLight.z * (0.20 + 0.35 * vLight.y + 0.4 * hit);
+        col += mix(MINT * 1.1 + 0.15, AMBER * 1.6, amber) * ink * vLight.z * (0.20 + 0.35 * vLight.y + 0.4 * hit + 0.6 * held);
       }
       float body = 0.55 + 0.45 * exp(-border * 5.0);
       col += AMBER * (vSlab.y * 0.85 + vSlab.z * 0.10) * body;
@@ -305,19 +335,19 @@ export const beamVertex = /* glsl */ `
 /** Lit air. Each beam is one sheet; its brightness is how far the eye looks through the light. */
 export const beamFragment = /* glsl */ `
   ${HALL}
-  uniform float uAir, uTime;
+  uniform float uAir;
   varying vec3 vP;
   varying float vIndex;
   void main() {
     int i = int(vIndex + 0.5);
-    float x = vP.x + vP.y / ${f(SLOPE)};
-    if (x > 6.0) discard;
+    float h = vP.y + (vP.x + 10.0) * uSlope;
+    if (h > 7.0) discard;
     vec3 rd = normalize(vP - uCam);
     float path = min(${f(SLIT.w)} / max(abs(rd.z), 0.02), 3.2);
     float dust = 0.55 + 0.9 * vnoise(vP.xy * 1.6 + vec2(uTime * 0.12, uTime * -0.05) + vIndex * 9.0) * vnoise(vP.xy * 5.0 - uTime * 0.1);
-    float lit = words(x, i) * uB[i].x * beyond(vP.x, uA[i].w) * (uA[i].w > 3.5 ? 0.16 : 1.0);
+    float lit = words(h, i) * uB[i].x * beyond(vP.x, uA[i].w) * (uA[i].w > 3.5 ? 0.16 : 1.0);
     float near = smoothstep(0.4, 3.0, length(vP - uCam));
-    vec3 tint = vP.x > ${f(SLAB.x)} ? mix(SUN, MINT * 1.4, 0.4) : SUN;
+    vec3 tint = vP.x > ${f(SLAB.x)} ? mix(SUN, MINT * 1.4, 0.72) : SUN;
     vec3 c = tint * lit * path * uAir * dust * near * (1.0 + uB[i].z);
     if (uDirect > 0.5) {
       // Without the grading pass these sheets add up after encoding, so each one has to stay faint.

@@ -18,7 +18,7 @@ export const LAST_STAGE = 5;
 export const SLAB = { t: 0.12, h: 4.2, d: 0.84, x: -0.5 };
 export const WALL = { x: -10, thick: 1.6, h: 8 };
 export const SLIT = { w: 0.3, long: 6.87, short: 5.6 };
-/** Height lost per metre of travel: the sun is 24 degrees above the horizon. */
+/** Height lost per metre of travel: the sun is 24 degrees above the horizon. In 3D it sways around this. */
 export const SLOPE = 0.445;
 export const DOOR = { x0: -4.6, x1: 1.4, y0: 4.08, y1: 12.57, z: -38.6, wall: 16 };
 export const PAGE = { x0: -11.6, x1: 8.45, z0: -26.95, z1: 1.4 };
@@ -76,19 +76,19 @@ export function treadOrder(records: SlabRecord[]) {
 
 type Key = { s: number; p: Vec3; yaw: number; pitch: number; fov: number; shift: [number, number] };
 const DESKTOP: Key[] = [
-  { s: 0, p: [-6.2, 1.5, 9], yaw: 0, pitch: 0, fov: 37.8, shift: [0.12, 0] },
-  { s: 0.15, p: [-6.2, 1.5, 9], yaw: 0, pitch: 0, fov: 37.8, shift: [0.12, 0] },
-  { s: 0.8, p: [-5.4, 1.7, 4.6], yaw: 0, pitch: 0, fov: 46.4, shift: [0.3, 0] },
-  { s: 1.15, p: [-5.4, 1.7, 4], yaw: 0, pitch: 0, fov: 46.4, shift: [0.3, 0] },
-  { s: 1.42, p: [1.5, 3.4, 3.5], yaw: 10.5, pitch: -3.8, fov: 46.4, shift: [0.36, 0] },
-  { s: 1.8, p: [7.2, 1.5, -9.9], yaw: 49.8, pitch: 4.5, fov: 46.4, shift: [0.46, 0] },
-  { s: 2.12, p: [7.2, 1.5, -10.5], yaw: 49.8, pitch: 4.5, fov: 46.4, shift: [0.46, 0] },
-  { s: 2.36, p: [5, 22, -10], yaw: 40, pitch: -70, fov: 34, shift: [0.42, 0] },
-  { s: 2.66, p: [-1.6, 101, -12.8], yaw: 0, pitch: -90, fov: 18, shift: [0.42, 0] },
-  { s: 3.18, p: [-1.6, 101, -12.8], yaw: 0, pitch: -90, fov: 18, shift: [0.42, 0] },
-  { s: 3.5, p: [-1.6, 28, -4], yaw: 0, pitch: -61.8, fov: 30, shift: [0.4, -0.18] },
-  { s: 3.82, p: [-1.6, 2.6, -16.6], yaw: 0, pitch: 0, fov: 37.8, shift: [0.38, -0.36] },
-  { s: 4.25, p: [-1.6, 2.6, -17], yaw: 0, pitch: 0, fov: 37.8, shift: [0.38, -0.36] },
+  { s: 0, p: [-6.2, 1.5, 9], yaw: 0, pitch: 0, fov: 37.8, shift: [0.04, 0] },
+  { s: 0.15, p: [-6.2, 1.5, 9], yaw: 0, pitch: 0, fov: 37.8, shift: [0.04, 0] },
+  { s: 0.8, p: [-5.4, 1.7, 4.6], yaw: 0, pitch: 0, fov: 46.4, shift: [0.24, 0] },
+  { s: 1.15, p: [-5.4, 1.7, 4], yaw: 0, pitch: 0, fov: 46.4, shift: [0.24, 0] },
+  { s: 1.42, p: [1.5, 3.4, 3.5], yaw: 10.5, pitch: -3.8, fov: 46.4, shift: [0.3, 0] },
+  { s: 1.8, p: [7.2, 1.5, -9.9], yaw: 49.8, pitch: 4.5, fov: 46.4, shift: [0.4, 0] },
+  { s: 2.12, p: [7.2, 1.5, -10.5], yaw: 49.8, pitch: 4.5, fov: 46.4, shift: [0.4, 0] },
+  { s: 2.36, p: [5, 22, -10], yaw: 40, pitch: -70, fov: 34, shift: [0.36, 0] },
+  { s: 2.66, p: [-1.6, 101, -12.8], yaw: 0, pitch: -90, fov: 18, shift: [0.36, 0] },
+  { s: 3.18, p: [-1.6, 101, -12.8], yaw: 0, pitch: -90, fov: 18, shift: [0.36, 0] },
+  { s: 3.5, p: [-1.6, 28, -4], yaw: 0, pitch: -61.8, fov: 30, shift: [0.34, -0.18] },
+  { s: 3.82, p: [-1.6, 2.6, -16.6], yaw: 0, pitch: 0, fov: 37.8, shift: [0.32, -0.36] },
+  { s: 4.25, p: [-1.6, 2.6, -17], yaw: 0, pitch: 0, fov: 37.8, shift: [0.32, -0.36] },
   { s: 4.6, p: [-1.6, 4.4, -28], yaw: 0, pitch: 0, fov: 37.8, shift: [0.2, -0.2] },
   { s: 5, p: [-1.6, 8.3, -37.4], yaw: 0, pitch: 0, fov: 37.8, shift: [0, 0] },
 ];
@@ -152,7 +152,8 @@ export function buildPoses(records: SlabRecord[], dir: 1 | -1) {
   const scattered: Pose[] = records.map((_, i) => {
     // Placed by where they appear on screen, then pushed back into the hall.
     const near = i === 13 ? 5.6 : i === 6 ? 6.8 : 0;
-    const depth = near || 8 + 21 * hash(i + 71);
+    // Two slabs stand further back than chance put them, so that nothing floats through anything else.
+    const depth = near || 8 + 21 * hash(i + 71) + (i === 18 ? 1 : i === 17 ? 1.5 : 0);
     const nx = near ? 0.62 + 0.2 * (i === 13 ? 1 : -0.4) : -0.02 + 0.97 * ((i * 0.618 + 0.13) % 1);
     const ny = near ? (i === 13 ? -0.35 : 0.5) : -0.5 + 1.3 * hash(i + 47);
     const k = depth * Math.tan((46.4 * Math.PI) / 360);
@@ -205,8 +206,13 @@ const steps = (points: [number, number][]) => (s: number) => {
 };
 export const light = {
   bar: steps([[0.15, 0.85], [0.45, 0.02], [1.45, 0.02], [1.75, 1.35], [2.2, 1.35], [2.7, 0.95], [3.2, 0.95], [3.7, 0.06], [5, 0.04]]),
-  air: steps([[0.15, 0.04], [0.4, 0], [1.45, 0], [1.8, 0.2], [2.15, 0.2], [2.45, 0], [5, 0]]),
-  door: steps([[0.15, 1.2], [0.6, 0.6], [1.5, 0.8], [3.3, 0.8], [3.8, 1.2], [5, 1.05]]),
+  air: steps([[0.15, 0.09], [0.4, 0], [1.45, 0], [1.8, 0.2], [2.15, 0.2], [2.45, 0], [5, 0]]),
+  door: steps([[0.15, 1.2], [0.6, 1.05], [1.5, 0.8], [3.3, 0.8], [3.8, 1.2], [5, 1.05]]),
+  /** How much the sun sways on its own, and how much of it is in the visitor's hand. */
+  swing: steps([[0.15, 1], [0.5, 0.3], [1.45, 0.3], [1.9, 1], [2.2, 1], [2.6, 0.3], [3.2, 0.3], [3.6, 0]]),
+  hand: steps([[0.15, 1], [0.4, 0], [1.5, 0], [1.9, 1], [2.2, 1], [2.5, 0], [5, 0]]),
+  /** Where the sun is shut out the visitor carries a lamp instead. Never both. */
+  lamp: steps([[0.3, 0], [0.6, 1], [1.25, 1], [1.5, 0], [2.7, 0], [2.85, 0.8], [3.15, 0.8], [3.3, 0], [3.7, 0], [3.85, 1], [4.35, 1], [4.6, 0]]),
   amber: steps([[2.62, 0], [2.95, 1], [3.3, 1], [5, 0.9]]),
 };
 /** How far slit i is open. They close front to back, and open again in question order. */

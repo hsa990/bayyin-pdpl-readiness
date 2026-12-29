@@ -37,7 +37,7 @@ test("reduced motion and missing WebGL both keep the drawn scene", async ({ brow
     });
     await page.goto("/en");
     await page.waitForTimeout(2000);
-    await expect(page.locator("canvas")).toHaveCount(0);
+    await expect(page.locator('section:has([data-stage]) canvas')).toHaveCount(0);
     const scene = page.getByRole("img", { name: /Twenty glass slabs/ });
     await expect(scene.locator("[data-slab]")).toHaveCount(20);
     const amber = () => scene.locator('[data-slab="open"]').count();
@@ -82,7 +82,7 @@ test("the scene runs on a graphics card and stays a drawing without one", async 
     else {
       // Longer than the page waits before it would start the scene.
       await page.waitForTimeout(2500);
-      await expect(page.locator("canvas")).toHaveCount(0);
+      await expect(page.locator('section:has([data-stage]) canvas')).toHaveCount(0);
       await expect(page.locator("[data-slab]")).toHaveCount(20);
     }
     await page.close();
@@ -116,6 +116,60 @@ test("the landing page prints as dark text on white paper", async ({ page }) => 
     });
     expect(pale).toEqual([]);
   }
+});
+
+test("one button stops everything that moves by itself, and is remembered", async ({ browser }) => {
+  const page = await browser.newPage({ reducedMotion: "no-preference" });
+  await page.goto("/en");
+  const pause = page.getByRole("button", { name: "Pause motion" });
+  await expect(pause).toBeVisible();
+  const running = () => page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation && a.playState === "running").length);
+  await page.locator("#product h2").first().scrollIntoViewIfNeeded();
+  await expect.poll(running).toBeGreaterThan(0);
+  await pause.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Play motion" })).toBeFocused();
+  await expect.poll(running).toBe(0);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Play motion" })).toBeVisible();
+  await page.close();
+
+  const calm = await browser.newPage({ reducedMotion: "reduce" });
+  await calm.goto("/en");
+  await expect(calm.getByRole("button", { name: /motion/ })).toHaveCount(0);
+  await calm.locator("#product").scrollIntoViewIfNeeded();
+  expect(await calm.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation && a.effect?.getComputedTiming().iterations === Infinity).length)).toBe(0);
+  await calm.close();
+});
+
+test("on the bench, the best answers still stop at an unverified legal mapping", async ({ page }) => {
+  await page.goto("/en");
+  const bench = page.locator("#product");
+  await bench.getByRole("radio", { name: /register in the National Register/ }).check();
+  await expect(bench.locator(".bench-trial")).toBeHidden();
+  await bench.getByRole("radio", { name: "Yes", exact: true }).check();
+  await bench.getByRole("radio", { name: "Supports the answer" }).check();
+  await bench.getByRole("radio", { name: "No gap" }).check();
+  await expect(bench.locator("[aria-live]")).toContainText("Needs legal verification");
+  await expect(bench.getByText("The light passes all three.")).toHaveCount(0);
+  await expect(bench.locator(".bench-trial")).toBeVisible();
+  // Trying things here never touches the demo's own data.
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k !== "bayyin-motion"))).toEqual([]);
+  await bench.getByRole("button", { name: "Put the record back" }).click();
+  await expect(bench.locator('input[name="bench-2"]:checked')).toBeFocused();
+  await expect(bench.locator(".bench-trial")).toBeHidden();
+});
+
+test("the moving landing page fits every width in both languages", async ({ browser }) => {
+  const page = await browser.newPage({ reducedMotion: "no-preference" });
+  for (const lang of ["en", "ar"])
+    for (const width of [2560, 1440, 1024, 768, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`/${lang}`);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `${lang} at ${width}px`).toBeLessThanOrEqual(0);
+    }
+  await page.close();
 });
 
 test("the whole landing page can be reached by native scrolling", async ({ page }) => {

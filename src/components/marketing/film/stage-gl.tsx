@@ -2,6 +2,7 @@
 
 import type { MotionValue } from "motion/react";
 import { useEffect, useRef } from "react";
+import { getMotion, onMotion } from "../motion";
 import { Film } from "./engine";
 import type { SlabRecord } from "./world";
 
@@ -57,6 +58,7 @@ export default function StageGl(props: Props) {
         return;
       }
       cleanup.push(() => film.dispose());
+      film.setPlaying(getMotion() === "play");
       const fit = () => film.resize(host.clientWidth, host.clientHeight, narrow());
       fit();
       try {
@@ -77,22 +79,27 @@ export default function StageGl(props: Props) {
       const move = (e: PointerEvent) => {
         if (ignored(e)) return;
         const r = host.getBoundingClientRect();
-        film.point(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
+        film.point(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2, host.contains(e.target as Node));
       };
       const leave = () => film.leave();
       const click = (e: MouseEvent) => !ignored(e as PointerEvent) && film.target !== null && latest.current.onPick(film.target);
-      host.addEventListener("pointermove", move, { passive: true });
-      host.addEventListener("pointerdown", move, { passive: true });
-      host.addEventListener("pointerleave", leave);
+      // The whole section listens, so the hall still follows the hand while it is over the copy.
+      const area = host.closest("section") ?? host;
+      area.addEventListener("pointermove", move, { passive: true });
+      area.addEventListener("pointerdown", move, { passive: true });
+      area.addEventListener("pointerleave", leave);
+      const play = () => film.setPlaying(getMotion() === "play");
+      play();
       host.addEventListener("click", click);
       cleanup.push(
         stage.on("change", () => film.wake()),
+        onMotion(play),
         () => {
           resize.disconnect();
           seen.disconnect();
-          host.removeEventListener("pointermove", move);
-          host.removeEventListener("pointerdown", move);
-          host.removeEventListener("pointerleave", leave);
+          area.removeEventListener("pointermove", move);
+          area.removeEventListener("pointerdown", move);
+          area.removeEventListener("pointerleave", leave);
           host.removeEventListener("click", click);
         },
       );

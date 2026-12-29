@@ -1,0 +1,18 @@
+/* The hall's sun, past the door: the same twenty slits, thrown across the page as window light. */
+[dir="rtl"] .daylight { transform: scaleX(-1); }
+.daylight-veil { background: linear-gradient(to bottom, #f6f5f1, rgb(246 245 241 / 0)); }
+.sun-lean { transform-origin: 50% 0; transform: skewX(-24deg); }
+.sun-cloud {
+  position: absolute; inset-block: 0; left: 0; width: 60vw; transform: translateX(-60vw);
+  background: linear-gradient(to right, rgb(14 26 31 / 0), rgb(14 26 31 / 0.075), rgb(14 26 31 / 0));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .daylight[data-live] .sun-a { animation: sun-a 12s ease-in-out infinite alternate; }
+  .daylight[data-live] .sun-b { animation: sun-b 5.5s ease-in-out infinite alternate; }
+  .daylight[data-live] .sun-cloud { animation: sun-cloud 19s linear infinite; }
+  .daylight[data-live] :is(.sun-a, .sun-lean, .sun-cloud) { will-change: transform; }
+  html[data-motion="pause"] .daylight * { animation-play-state: paused !important; }
+}
+@keyframes sun-a { from { transform: translateX(-5vw); } to { transform: translateX(5vw); } }
+@keyframes sun-b { from { transform: translateX(-1.6vw); } to { transform: translateX(1.6vw); } }
+@keyframes sun-cloud { to { transform: translateX(100vw); } }

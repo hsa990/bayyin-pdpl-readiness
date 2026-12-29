@@ -46,6 +46,12 @@
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
+@property --copy {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 512px;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
@@ -97,6 +103,13 @@
     /* The hall and the reading sections share one left edge on every screen width. */
     --gutter: max(5rem, calc((100vw - 82rem) / 2));
   }
+  /* On large screens the landing page grows as a whole, instead of leaving half the hall behind a margin. */
+  @media (min-width: 96rem) {
+    html:has([data-landing]) {
+      font-size: clamp(1rem, 0.5rem + 0.5208vw, 1.5rem);
+      --gutter: max(5rem, calc((100vw - 96rem) / 2));
+    }
+  }
 }
 
 @layer components {
@@ -124,33 +137,35 @@
   }
   /* Keeps the copy dark whatever is happening behind it. In rem, because the copy is as well. */
   .film-scrim {
-    background: linear-gradient(to right, rgb(14 26 31 / 0.96) 0, rgb(14 26 31 / 0.93) calc(var(--gutter) + 20rem), rgb(14 26 31 / 0.84) calc(var(--gutter) + 28rem), rgb(14 26 31 / 0.4) calc(var(--gutter) + 35rem), rgb(14 26 31 / 0.12) calc(var(--gutter) + 43rem), transparent calc(var(--gutter) + 50rem));
+    --copy: 25rem;
+    transition: --copy 500ms var(--ease-out);
+    background: linear-gradient(to right, rgb(14 26 31 / 0.94) 0, rgb(14 26 31 / 0.92) calc(var(--gutter) + var(--copy) * 0.62), rgb(14 26 31 / 0.8) calc(var(--gutter) + var(--copy) * 0.88), rgb(14 26 31 / 0.36) calc(var(--gutter) + var(--copy) * 1.06), rgb(14 26 31 / 0.1) calc(var(--gutter) + var(--copy) * 1.28), transparent calc(var(--gutter) + var(--copy) * 1.5));
+  }
+  .film-scrim[data-step="0"] {
+    --copy: 35rem;
+  }
+  /* The one view where sunlit wall and floor run right behind the words. */
+  .film-scrim[data-step="2"] {
+    --copy: 31rem;
   }
   [dir="rtl"] .film-scrim {
     transform: scaleX(-1);
-  }
-  .light-line {
-    background: linear-gradient(to right, #d6f0e6, var(--color-mint));
-    box-shadow: 0 0 1.75rem 0.25rem rgb(143 217 190 / 0.28);
-  }
-  [dir="rtl"] .light-line {
-    background: linear-gradient(to left, #d6f0e6, var(--color-mint));
   }
   /* Lens shift for the still, matching the camera in film/world.ts. */
   .film-still > svg {
     transform: translate(var(--shift, 0%), var(--drop, 0%));
   }
   @media (min-width: 64rem) {
-    .film-still { --shift: 15%; }
-    .film-still[data-step="0"] { --shift: 6%; }
-    .film-still[data-step="2"] { --shift: 21%; }
-    .film-still[data-step="3"] { --shift: 21%; }
-    .film-still[data-step="4"] { --shift: 19%; --drop: 18%; }
-    [dir="rtl"] .film-still { --shift: -15%; }
-    [dir="rtl"] .film-still[data-step="0"] { --shift: -6%; }
-    [dir="rtl"] .film-still[data-step="2"] { --shift: -21%; }
-    [dir="rtl"] .film-still[data-step="3"] { --shift: -21%; }
-    [dir="rtl"] .film-still[data-step="4"] { --shift: -19%; }
+    .film-still { --shift: 12%; }
+    .film-still[data-step="0"] { --shift: 2%; }
+    .film-still[data-step="2"] { --shift: 20%; }
+    .film-still[data-step="3"] { --shift: 18%; }
+    .film-still[data-step="4"] { --shift: 16%; --drop: 18%; }
+    [dir="rtl"] .film-still { --shift: -12%; }
+    [dir="rtl"] .film-still[data-step="0"] { --shift: -2%; }
+    [dir="rtl"] .film-still[data-step="2"] { --shift: -20%; }
+    [dir="rtl"] .film-still[data-step="3"] { --shift: -18%; }
+    [dir="rtl"] .film-still[data-step="4"] { --shift: -16%; }
   }
   .field {
     width: 100%;
@@ -244,8 +259,5 @@
     color: var(--color-ink);
     /* A colour fade that starts with printing never gets to finish. */
     transition: none;
-  }
-  .light-line {
-    display: none;
   }
 }

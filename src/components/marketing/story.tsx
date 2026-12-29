@@ -1,15 +1,17 @@
 "use client";
 
-import { useMotionValue, useReducedMotion, type MotionValue } from "motion/react";
+import { useMotionValue } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { QUESTIONS } from "@/domain/questions";
 import { useLang } from "@/i18n/provider";
 import { cn } from "@/lib/cn";
 import { HallStill } from "./film/still";
 import { LAST_STAGE, markOf, type Mark, type SlabRecord } from "./film/world";
+import { useMedia } from "./motion";
+import { useStage } from "./use-stage";
 
 const StageGl = dynamic(() => import("./film/stage-gl"), { ssr: false });
 
@@ -30,49 +32,15 @@ function canRender3d() {
   }
 }
 
-/** Follows native scrolling: the stage is wherever the copy blocks are relative to the reading line. */
-function useStage(section: RefObject<HTMLElement | null>, stage: MotionValue<number>) {
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const blocks = [...(section.current?.querySelectorAll<HTMLElement>("[data-stage]") ?? [])];
-    let centers: number[] = [];
-    const measure = () => {
-      centers = blocks.map((b) => {
-        const r = b.getBoundingClientRect();
-        return r.top + window.scrollY + r.height / 2;
-      });
-      // Before any scrolling the hall is always at its opening, whatever the screen shape.
-      if (window.innerWidth < 1024 && centers[0] !== undefined) centers[0] = Math.max(centers[0], window.innerHeight * 0.76);
-      update();
-    };
-    const update = () => {
-      // Below the wide layout the scene covers the top of the screen, so the reading line sits lower.
-      const line = window.scrollY + window.innerHeight * (window.innerWidth >= 1024 ? 0.5 : 0.76);
-      let s = 0;
-      for (let i = 0; i < centers.length - 1; i++) {
-        const [a, b] = [centers[i]!, centers[i + 1]!];
-        if (line >= a) s = i + Math.min(1, (line - a) / (b - a));
-      }
-      stage.set(s);
-      setStep(Math.round(s));
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(document.body);
-    window.addEventListener("scroll", update, { passive: true });
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("scroll", update);
-    };
-  }, [section, stage]);
-  return step;
-}
+// Below the wide layout the scene covers the top of the screen, so the reading line sits lower.
+const isNarrow = () => window.innerWidth < 1024;
+const STAGES = { selector: "[data-stage]", line: () => (isNarrow() ? 0.76 : 0.5), holdFirst: isNarrow };
 
 /** The five ways a line can end, drawn small. Shape carries the meaning, colour only repeats it. */
 function LineKey({ mark }: { mark: Mark }) {
   return (
     <svg viewBox="0 0 44 10" aria-hidden className="h-2.5 w-11 shrink-0 rtl:-scale-x-100">
-      <path d={mark === "closed" ? "M0 5H44" : "M0 5H20"} stroke="#d6f0e6" strokeWidth="2.5" opacity={mark === "closed" ? 0.4 : 1} />
+      <path d={mark === "closed" ? "M0 5H44" : "M0 5H20"} stroke="#ffeed5" strokeWidth="2.5" opacity={mark === "closed" ? 0.4 : 1} />
       {mark === "full" && <path d="M20 5H44" stroke="#8fd9be" strokeWidth="2.5" />}
       {mark === "fading" && <path d="M22 5H38" stroke="#8fd9be" strokeWidth="2.5" strokeDasharray="4 3" opacity="0.8" />}
       {mark === "gap" && <rect x="20" width="10" height="10" fill="#e3a23c" />}
@@ -90,10 +58,10 @@ export function Story({ records }: { records: SlabRecord[] }) {
   const tally = ([["full", "supported"], ["fading", "awaiting"], ["gap", "gap"], ["open", "open"], ["closed", "closed"]] as const).map(
     ([mark, key]) => ({ mark, label: t.landing.tally[key], count: marks.filter((m) => m === mark).length }),
   );
-  const reduced = useReducedMotion();
+  const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const stage = useMotionValue(0);
   const section = useRef<HTMLElement>(null);
-  const step = useStage(section, stage);
+  const step = useStage(section, stage, STAGES);
   const [webgl, setWebgl] = useState<"off" | "loading" | "ready">("off");
   const paper = useRef<HTMLDivElement>(null);
   const ground = useRef<HTMLDivElement>(null);
@@ -110,6 +78,7 @@ export function Story({ records }: { records: SlabRecord[] }) {
     return () => {
       if (id !== undefined) window.cancelIdleCallback(id);
       clearTimeout(timer);
+      setWebgl("off");
     };
   }, [reduced]);
 
@@ -173,13 +142,15 @@ export function Story({ records }: { records: SlabRecord[] }) {
               </div>
             )}
           </div>
-          <div ref={scrim} aria-hidden className="film-scrim pointer-events-none absolute inset-0 hidden lg:block" />
+          <div ref={scrim} aria-hidden data-step={step} className="film-scrim pointer-events-none absolute inset-0 hidden lg:block" />
           <div ref={fade} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-linear-to-b from-transparent to-ink lg:hidden" />
           {/* A shortcut for the pointer. The link to all questions below opens the same records for everyone. */}
           <p
             aria-hidden
             className={cn(
-              "pointer-events-none absolute bottom-8 end-10 hidden max-w-[26rem] rounded-md bg-ink/90 px-4 py-3 text-end text-sm text-fog transition-opacity duration-200 lg:block",
+              "pointer-events-none absolute bottom-20 hidden rounded-md bg-ink/90 py-3 text-end text-fog transition-opacity duration-200 lg:block xl:bottom-8",
+              // From above it keeps to the strip beyond the ends of the lines, so it never hides one.
+              step === 3 ? "end-4 max-w-[max(10rem,calc(32vw-21.5svh-1.5rem))] px-3 text-sm" : "end-10 max-w-[26rem] px-4 text-base",
               (!show3d || step > 4 || (hover === null && step > 0)) && "opacity-0",
             )}
           >

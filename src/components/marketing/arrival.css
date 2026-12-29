@@ -1,0 +1,52 @@
+/* The door stands on the line where wall meets floor. The canvas reads the door's box, so layout lives only here. */
+.arrival { position: relative; isolation: isolate; overflow: hidden; padding-bottom: 46svh; }
+.arrival-floor { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.arrival-wall { display: grid; gap: 2.5rem; padding-top: 5.5rem; }
+.arrival-line { display: none; }
+
+.arrival-door {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 0.75rem;
+  min-height: 34svh; padding: 1.5rem;
+}
+.arrival-door:focus-visible { outline: 3px solid var(--color-mint); outline-offset: 0; }
+/* The glow around the door is pale, so the ring needs a dark line beside the mint one. */
+.arrival-door:focus-visible::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--color-ink); }
+.arrival-name { font-size: 1.625rem; text-decoration: underline transparent 1px; text-underline-offset: 0.35em; transition: text-decoration-color 200ms; }
+.arrival-door:is(:hover, :focus-visible) .arrival-name { text-decoration-color: currentColor; }
+.arrival-arrow { width: 2.75rem; height: 2.75rem; margin-inline-start: -0.3rem; transition: transform 400ms var(--ease-out); }
+.arrival-door:is(:hover, :focus-visible) .arrival-arrow { transform: translateX(0.6rem); }
+[dir="rtl"] .arrival-arrow { transform: scaleX(-1); }
+[dir="rtl"] .arrival-door:is(:hover, :focus-visible) .arrival-arrow { transform: translateX(-0.6rem) scaleX(-1); }
+
+/* Beyond the door is the daylight the reader just came from: the same window light, still moving. */
+.arrival-sun { position: absolute; inset: 0 -30%; z-index: -1; transform: skewX(-24deg); }
+[dir="rtl"] .arrival-sun { transform: skewX(24deg); }
+.arrival-sun > span { position: absolute; inset-block: 0; width: 14%; background: #e6e0d0; filter: blur(1.1rem); }
+.arrival-sun > :nth-child(1) { left: 14%; }
+.arrival-sun > :nth-child(2) { left: 36%; width: 24%; }
+.arrival-sun > :nth-child(3) { left: 68%; }
+@media (prefers-reduced-motion: no-preference) {
+  .arrival[data-live] .arrival-sun > span { animation: arrival-sun 9s ease-in-out infinite alternate; }
+  html[data-motion="pause"] .arrival-sun > span { animation-play-state: paused !important; }
+}
+@keyframes arrival-sun { from { transform: translateX(-45%); } to { transform: translateX(65%); } }
+
+@media (min-width: 64rem) {
+  .arrival { padding-bottom: 47svh; }
+  .arrival-wall { grid-template-columns: minmax(0, 1fr) 20rem; gap: 4rem; min-height: 65svh; padding-top: 9svh; }
+  .arrival-copy { display: flex; flex-direction: column; max-width: 44rem; }
+  .arrival-door { min-height: 24rem; padding: 2rem; }
+  .arrival-name { font-size: 1.875rem; }
+}
+@media (min-width: 64rem) and (hover: hover) {
+  .arrival-line { display: block; max-width: 34rem; min-height: 5.25rem; margin-top: auto; padding-top: 1.5rem; padding-bottom: 1.25rem; }
+}
+
+@media print {
+  .arrival { padding-bottom: 0; }
+  .arrival-wall { display: block; min-height: 0; padding-block: 1.5rem; }
+  .arrival-floor, .arrival-sun, .arrival-line, .arrival-arrow { display: none; }
+  .arrival-door { display: block; min-height: 0; margin-top: 1rem; padding: 0; }
+  .arrival-name { text-decoration-color: currentColor; }
+}

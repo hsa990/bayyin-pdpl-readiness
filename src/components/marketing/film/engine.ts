@@ -11,9 +11,14 @@ import {
 } from "./world";
 
 const MARK: Record<Mark, number> = { full: 0, fading: 1, gap: 2, open: 3, closed: 4 };
-const INTRO = 2.2;
-/** Lit dust drifts after the visitor moves, then comes to rest. Nothing here loops for ever. */
-const DRIFT = 4;
+const INTRO = 2.8;
+/** The lowest the sun ever gets, which is when its light reaches furthest. */
+const LOWEST = 0.36;
+/** Pixels drawn per frame at most. When a device falls behind, resolution is the first thing to give. */
+const BUDGET = 3.7e6;
+const SHARPNESS = [1, 0.8, 0.8, 0.64, 0.64];
+/** The slabs the lamp visits by itself while everything is scattered. */
+const VISITS = [13, 6, 2];
 
 export type FilmOptions = {
   canvas: HTMLCanvasElement;
@@ -89,7 +94,8 @@ export class Film {
   private camera = new PerspectiveCamera(38, 1, 0.3, 160);
   private poses;
   private marks: Mark[];
-  private order: number[];
+  private rank: number[];
+  private treads: number;
   private u;
   private slabs: InstancedMesh;
   private leaves: InstancedMesh;
@@ -101,11 +107,20 @@ export class Film {
   private raf = 0;
   private last = 0;
   private born = 0;
-  private active = 0;
+  /** Seconds into the opening. It only runs forward, and hurries once the visitor scrolls or asks for stillness. */
+  private age = 0;
+  /** Scene time in seconds. It starts where no cloud is passing, and stands still while paused. */
+  private T = 7;
+  private rate = 1;
+  private playing = true;
+  private busy = true;
+  private readFrom: number | null = null;
   private s: number;
   private look = new Vector2();
   private pointer = new Vector2();
   private hasPointer = false;
+  private over = false;
+  private lampAt = new Vector3();
   private hot: number | null = null;
   private heat = new Float32Array(COUNT);
   private visible = true;
@@ -129,7 +144,8 @@ export class Film {
 
     const { poses, order } = buildPoses(o.records, o.dir);
     this.poses = poses;
-    this.order = order;
+    this.rank = o.records.map((_, i) => order.indexOf(i));
+    this.treads = order.length;
     this.marks = o.records.map((r) => markOf(r.status));
     this.s = o.stage();
     this.narrow = o.phone;
@@ -143,7 +159,7 @@ export class Film {
       uA: v(this.marks.map((m, i) => new Vector4(SLAB_Z[i], barEnd(i), slitHeight(i), MARK[m]))),
       uB: v(this.marks.map(() => new Vector4())),
       uNear: v(near), uBars: v(wordsTexture()), uText: v(etchTexture(o, o.phone ? 1024 : 2048) as Texture),
-      uBar: v(0), uDoor: v(0), uAir: v(0), uTime: v(0), uDir: v(o.dir), uPix: v(0.001), uDirect: v(o.phone ? 1 : 0),
+      uBar: v(0), uDoor: v(0), uAir: v(0), uTime: v(0), uSlope: v(SLOPE), uPaper: v(0), uRead: v(0), uLamp: v(new Vector4()), uDir: v(o.dir), uPix: v(0.001), uDirect: v(o.phone ? 1 : 0),
       uCam: v(new Vector3()), uInv: v(new Matrix4()),
     };
 
@@ -194,7 +210,7 @@ export class Film {
     this.beams.renderOrder = 5;
     const m = new Matrix4();
     for (let i = 0; i < COUNT; i++) {
-      const len = barEnd(i) - WALL.x;
+      const len = slitHeight(i) / LOWEST;
       const h = slitHeight(i);
       m.makeScale(len, h, 1).setPosition((WALL.x + len / 2) * o.dir, h / 2, SLAB_Z[i]!);
       this.beams.setMatrixAt(i, m);
@@ -228,8 +244,9 @@ export class Film {
     const ctx = this.gl.getContext();
     if (this.gl.info.programs?.some((p) => !ctx.getProgramParameter((p as unknown as { program: WebGLProgram }).program, ctx.LINK_STATUS))) throw new Error("The scene could not be compiled");
     this.s = this.o.stage();
+    this.age = !this.playing || this.s >= 0.1 ? INTRO + 0.01 : 0;
+    this.rate = this.playing ? 1 : 0;
     this.born = this.last = performance.now();
-    this.active = this.born;
     this.frame(this.born);
   }
 
@@ -244,7 +261,7 @@ export class Film {
     const { w, h } = this.want;
     if (!w || !h) return;
     const cap = this.o.phone ? 1.25 : 1.5;
-    const dpr = Math.min(window.devicePixelRatio || 1, this.slow.step >= 2 ? 1 : cap);
+    const dpr = Math.min(window.devicePixelRatio || 1, cap, Math.sqrt(BUDGET / (w * h))) * SHARPNESS[this.slow.step]!;
     if (this.size.w === w && this.size.h === h && this.size.dpr === dpr) return;
     this.size = { w, h, dpr };
     this.gl.setPixelRatio(dpr);
@@ -254,10 +271,15 @@ export class Film {
     this.visible = on;
     if (on) this.wake();
   }
-  point(x: number, y: number) {
+  setPlaying(on: boolean) {
+    this.playing = on;
+    this.wake();
+  }
+  /** The hall follows the hand everywhere, but a slab is picked only where nothing lies over it. */
+  point(x: number, y: number, over: boolean) {
     this.pointer.set(x, y);
     this.hasPointer = true;
-    this.active = performance.now();
+    this.over = over;
     this.wake();
   }
   leave() {
@@ -275,22 +297,32 @@ export class Film {
   private frame = (now: number) => {
     this.raf = 0;
     if (this.disposed || !this.visible) return;
+    const goal = this.o.stage();
+    const calm = !this.busy && goal === this.s;
+    // Slow drift does not need every frame of a fast screen. At 10 ms a held-back frame never looks like a slow one to watch().
+    if (calm && now - this.last < (this.o.phone ? 30 : 10)) {
+      this.raf = requestAnimationFrame(this.frame);
+      return;
+    }
     this.fit();
     const raw = (now - this.last) / 1000;
     const dt = Math.min(0.05, Math.max(0.001, raw));
     this.last = now;
-    const goal = this.o.stage();
-    if (Math.abs(goal - this.s) > 0.002) this.active = now;
     this.s += (goal - this.s) * (1 - Math.exp(-dt * 5));
     if (Math.abs(goal - this.s) < 0.0002) this.s = goal;
-    const age = (now - this.born) / 1000;
-    const idle = (now - this.active) / 1000;
-    this.u.uTime.value += dt * (1 - ramp(DRIFT * 0.5, DRIFT, idle));
+    this.age += dt * (this.s > 0.02 || !this.playing ? 4 : 1);
+    const age = this.age;
+    this.rate += ((this.playing ? 1 : 0) - this.rate) * (1 - Math.exp(-dt * 5));
+    if (!this.playing && this.rate < 0.002) this.rate = 0;
+    this.T += dt * this.rate;
+    this.u.uTime.value = this.T % 3600;
     const moved = this.update(dt, age);
     this.gl.render(this.scene, this.camera);
-    if (age > INTRO) this.watch(raw);
+    if (age > INTRO && !(calm && this.o.phone)) this.watch(raw);
+    this.busy = moved || goal !== this.s || age < INTRO;
     if (this.raf) return;
-    if (moved || goal !== this.s || age < INTRO || (idle < DRIFT && this.u.uAir.value > 0.002)) this.raf = requestAnimationFrame(this.frame);
+    // Past the door the paper covers everything, so there is nothing left to draw.
+    if (this.busy || (this.rate > 0 && this.s < 4.92)) this.raf = requestAnimationFrame(this.frame);
   };
 
   /** If the device cannot keep up, give up quality in the order people notice least. */
@@ -302,10 +334,9 @@ export class Film {
     if (++w.n < 40 && w.sum < 0.7) return;
     const ms = (w.sum / w.n) * 1000;
     w.sum = w.n = 0;
-    if (ms < 21 || w.step >= 3) return;
+    if (ms < 21 || w.step >= SHARPNESS.length - 1) return;
     w.step++;
-    if (w.step === 1 && this.cinema) this.cinema.grade.uniforms.bloom!.value = 0;
-    if (w.step === 3) this.mirror.visible = false;
+    if (w.step === 2 && this.cinema) this.cinema.grade.uniforms.bloom!.value = 0;
   }
 
   private tmp = { m: new Matrix4(), q: new Quaternion(), e: new Euler(), p: new Vector3(), k: new Vector3() };
@@ -324,14 +355,23 @@ export class Film {
       this.look[axis] += d * damp;
       moving ||= Math.abs(d) > 0.002;
     }
-    const opening = s < 0.1 ? 1 - ramp(0, INTRO, age) : 0;
-    this.camera.position.set(cam.p[0] + this.look.x * 0.32 * free, cam.p[1] + this.look.y * 0.12 * free, cam.p[2] + opening * 2.4);
-    this.camera.rotation.set(cam.pitch - this.look.y * 0.012 * free, cam.yaw - this.look.x * 0.022 * free, 0, "YXZ");
+    const opening = 1 - ramp(0, INTRO, age);
+    const wave = (period: number) => Math.sin((this.T * 2 * Math.PI) / period);
+    const float = free * (this.narrow ? 0.5 : 1);
+    // From above, the camera slides while the lens keeps the floor still: only what stands up leans.
+    const top = ramp(2.66, 2.8, s) * (1 - ramp(3.1, 3.18, s));
+    const slide = (this.look.x * 16 + 5 * wave(17)) * top;
+    this.camera.position.set(
+      cam.p[0] + this.look.x * 0.9 * free + 0.22 * wave(19) * float + slide,
+      cam.p[1] + this.look.y * 0.3 * free + 0.06 * wave(13) * float,
+      cam.p[2] + opening * 2.4 + 0.25 * wave(29) * float,
+    );
+    this.camera.rotation.set(cam.pitch - this.look.y * 0.018 * free, cam.yaw - this.look.x * 0.04 * free - 0.006 * wave(23) * float, 0, "YXZ");
     this.camera.fov = cam.fov;
     this.camera.aspect = this.size.w / this.size.h;
     this.camera.updateProjectionMatrix();
     // Lens shift, as on an architectural camera: the hall moves beside the copy and its verticals stay vertical.
-    this.camera.projectionMatrix.elements[8] = -cam.shift[0];
+    this.camera.projectionMatrix.elements[8] = -(cam.shift[0] + (this.camera.projectionMatrix.elements[0] * slide) / cam.p[1]);
     this.camera.projectionMatrix.elements[9] = -cam.shift[1];
     this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
     this.camera.updateMatrixWorld();
@@ -339,13 +379,29 @@ export class Film {
     u.uInv.value.multiplyMatrices(this.camera.matrixWorld, this.camera.projectionMatrixInverse);
     u.uPix.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (this.size.h * this.size.dpr);
 
-    this.pick();
+    const reach = this.pick();
+    moving = this.carryLamp(dt, reach) || moving;
 
     /* light */
-    const wake = s < 0.1 ? ramp(0, 1.2, age) : 1;
+    // The sun drops during the opening, so every line runs out along the floor and some of them get through.
+    const high = 1 - ramp(0.4, INTRO, age);
+    const sway = 0.04 * (0.75 * wave(24) + 0.25 * wave(11)) * light.swing(s);
+    const hand = this.narrow ? 0 : 0.045 * this.look.y * light.hand(s);
+    u.uSlope.value = mix(SLOPE + sway - hand, 0.72, high);
+    // A cloud takes nineteen seconds to come round and passes over every slab alike.
+    const cloud = (i: number) => {
+      const t = (this.T / 19 - i * 0.013 + 1) % 1;
+      return 1 - ramp(0, 0.12, t) * (1 - ramp(0.16, 0.32, t)) * (1 - ramp(2.3, 2.6, s));
+    };
     u.uBar.value = light.bar(s);
-    u.uDoor.value = light.door(s) * wake;
+    u.uDoor.value = light.door(s) * mix(0.88, 1, cloud(0));
+    u.uPaper.value = ramp(4.3, 4.65, s);
     u.uAir.value = light.air(s);
+    const read = ramp(2.85, 2.95, s) * (1 - ramp(3.15, 3.24, s));
+    if (read === 0) this.readFrom = null;
+    else this.readFrom ??= this.T;
+    u.uRead.value = read * this.rate;
+    const clock = this.readFrom === null ? 0 : (this.T - this.readFrom) % 12;
     this.beams.visible = u.uAir.value > 0.001;
     const mark = 1 - ramp(3.24, 3.5, s);
     for (let i = 0; i < COUNT; i++) {
@@ -353,21 +409,34 @@ export class Film {
       const d = target - this.heat[i]!;
       this.heat[i] = Math.abs(d) < 0.004 ? target : this.heat[i]! + d * (1 - Math.exp(-dt * 11));
       moving ||= d !== 0;
-      const enter = s < 0.1 ? ramp(0.35 + (COUNT - 1 - i) * 0.045, 0.95 + (COUNT - 1 - i) * 0.045, age) : 1;
       const flagged = isFlagged(this.marks[i]!);
-      u.uB.value[i]!.set(slitOpen(s, i) * enter, flagged ? amberOn(s, i) * mark : 0, this.heat[i]!, 0);
+      const n = this.rank[i]!;
+      // The amber mark answers once as the reading reaches it. It never goes out.
+      const since = clock - i * 0.42 - 0.65;
+      const swell = since > 0 ? Math.min(1, since / 0.12) * Math.exp(-Math.max(0, since - 0.12) / 0.35) * u.uRead.value : 0;
+      u.uB.value[i]!.set(slitOpen(s, i) * mix(0.55, 1, cloud(i)), flagged ? amberOn(s, i) * mark * (1 + 0.5 * swell) : 0, this.heat[i]!, clamp01((clock - i * 0.42) / 1.1));
 
       /* glass */
       const pose = poseAt(this.poses[i]!, s, i);
+      // Unsorted, the slabs hang loose. Order is what holds them still.
+      const loose = ramp(0.3, 0.7, s) * (1 - ramp(1.12 + i * 0.012, 1.42 + i * 0.012, s));
+      if (loose > 0) {
+        const own = (k: number) => Math.sin((this.T * 2 * Math.PI) / ((7 + (i % 6)) * k) + i * 2.4);
+        pose.p[0] += loose * 0.1 * own(1.3);
+        pose.p[1] = mix(pose.p[1], Math.max(2.3, pose.p[1] + 0.16 * own(1)), loose);
+        pose.r[1] += loose * (0.14 * own(1.7) + 0.12 * this.heat[i]! * o.dir);
+        pose.r[2] += loose * 0.05 * own(1.1);
+      }
       p.set(...pose.p);
       q.setFromEuler(e.set(...pose.r));
       k.set(1, pose.sy, 1);
       this.slabs.setMatrixAt(i, m.compose(p, q, k));
       const home = Math.max(1 - ramp(0.15, 0.3, s), ramp(1.4 + i * 0.012, 1.52 + i * 0.012, s)) * (1 - ramp(3.2, 3.35, s));
       const amber = flagged ? amberOn(s, i) : 0;
-      const n = this.order.indexOf(i);
       const tread = ramp(3.35, 3.7, s);
-      const level = mix(1, mix(1.25, 0.6, n / Math.max(1, this.order.length - 1)), tread);
+      // Highest priority first, a glow climbs the steps. It shows the order and leaves each one as it was.
+      const climb = n < 0 ? 0 : Math.exp(-((((this.T % 8) - 0.4 - n * 0.5) / 0.45) ** 2)) * tread * this.rate;
+      const level = mix(1, mix(1.25, 0.6, n / Math.max(1, this.treads - 1)), tread) * (1 + 0.45 * climb);
       const gap = this.marks[i] === "gap" || (n >= 0 && o.records[i]!.priority !== null && tread > 0);
       this.aSlab.setXYZW(i, i, gap ? amber * level * (this.marks[i] === "gap" ? 1 : tread) : 0, amber * level, 0);
       this.aLight.setXYZW(i, home, this.heat[i]!, mix(1, 0.55, tread), n < 0 && tread > 0 ? mix(1, 0.45, tread) : 1);
@@ -382,14 +451,15 @@ export class Film {
     this.slabs.instanceMatrix.needsUpdate = this.leaves.instanceMatrix.needsUpdate = true;
     this.aSlab.needsUpdate = this.aLight.needsUpdate = true;
     this.leaves.visible = s > 1.45 && s < 2.5;
-    this.mirror.visible = !o.phone && this.slow.step < 3 && cam.p[1] < 12;
+    this.mirror.visible = !o.phone && this.slow.step < 4 && cam.p[1] < 12;
     return moving;
   }
 
-  /** From above, a whole line of the page answers to the pointer. Elsewhere, the slab itself does. */
+  /** From above, a whole line of the page answers to the pointer. Elsewhere, the slab itself does. Returns how far the pointer sees. */
   private pick() {
     let next: number | null = null;
-    if (this.hasPointer && this.s < 4.5) {
+    let reach = Infinity;
+    if (this.hasPointer && this.s < 4.6) {
       this.ray.setFromCamera(this.pointer, this.camera);
       if (this.s > 2.6 && this.s < 3.22) {
         const { origin, direction } = this.ray.ray;
@@ -398,11 +468,54 @@ export class Film {
         const z = origin.z + direction.z * t;
         const i = SLAB_Z.findIndex((v) => Math.abs(v - z) < 0.525);
         if (i >= 0 && x > WALL.x && x < 6) next = i;
-      } else next = this.ray.intersectObject(this.slabs)[0]?.instanceId ?? null;
+      } else {
+        const hit = this.ray.intersectObject(this.slabs)[0];
+        next = hit?.instanceId ?? null;
+        reach = hit?.distance ?? Infinity;
+      }
     }
-    if (next === this.hot) return;
-    this.hot = next;
-    this.o.onHover(next);
+    if (!this.over || !this.hasPointer || this.s > 4.5) next = null;
+    if (next !== this.hot) {
+      this.hot = next;
+      this.o.onHover(next);
+    }
+    return reach;
+  }
+
+  private carryLamp(dt: number, reach: number) {
+    const { s, T, lampAt } = this;
+    const dir = this.o.dir;
+    const lamp = this.u.uLamp.value;
+    const level = light.lamp(s);
+    let on = 0;
+    if (level > 0 && this.hasPointer) {
+      const { origin, direction } = this.ray.ray;
+      const down = direction.y < -1e-4 ? -origin.y / direction.y : Infinity;
+      const side = (WALL.x * dir - origin.x) / direction.x;
+      const above = this.camera.position.y > 40;
+      const t = above ? down : Math.min(26, Math.max(3, Math.min(reach, down, side > 0 ? side : Infinity))) - 0.5;
+      lampAt.copy(direction).multiplyScalar(t).add(origin);
+      lampAt.x *= dir;
+      on = 1;
+    } else if (s > 0.3 && s < 1.5) {
+      // Nobody is holding it, so it wanders from one slab to the next, long enough at each to read it.
+      const at = (T % 12) / 4;
+      const k = Math.floor(at);
+      const [a, b] = [VISITS[k % 3]!, VISITS[(k + 1) % 3]!].map((i) => this.poses[i]![1]!.p);
+      const t = ramp(0.5, 1, at - k);
+      lampAt.set(mix(a![0], b![0], t) * dir - 0.7, mix(a![1], b![1], t), mix(a![2], b![2], t) + 1.1);
+      on = 1;
+    }
+    const k = 1 - Math.exp(-dt * 6);
+    // Lit from nothing, the lamp appears where it is needed instead of flying in.
+    if (lamp.w < 0.01) lamp.set(lampAt.x, lampAt.y, lampAt.z, lamp.w);
+    const far = Math.abs(lampAt.x - lamp.x) + Math.abs(lampAt.y - lamp.y) + Math.abs(lampAt.z - lamp.z);
+    lamp.x += (lampAt.x - lamp.x) * k;
+    lamp.y += (lampAt.y - lamp.y) * k;
+    lamp.z += (lampAt.z - lamp.z) * k;
+    const d = on * level - lamp.w;
+    lamp.w = Math.abs(d) < 0.003 ? on * level : lamp.w + d * (1 - Math.exp(-dt * (d > 0 ? 9 : 4)));
+    return lamp.w > 0 && (far > 0.01 || Math.abs(d) > 0.003);
   }
   get target() {
     return this.hot;
