@@ -100,6 +100,16 @@ To test a deployment, set `E2E_BASE_URL` to its address before running `npm run 
 
 The browser tests cover the full workflow from answer to exported PDF and reset, import and file rejection, automated WCAG A and AA checks with axe on every page in both languages, overflow at four widths, reduced motion and missing WebGL. Automated checks find only some accessibility problems. No assistive technology testing has been done.
 
+## Measured performance
+
+Median of three loads of the live site on 29 December 2026, from one computer with a dedicated graphics card. These are lab measurements, not Lighthouse scores or field data.
+
+| Page | First and largest contentful paint | Layout shift | Blocking time | Transferred |
+| --- | --- | --- | --- | --- |
+| Landing, desktop, 3D on | 0.7 s / 0.7 s | 0 | 0 ms | 795 KB |
+| Landing, phone size, 4x slower CPU, 1.6 Mbps, 3D on | 1.8 s / 1.8 s | 0.021 | 500 ms | 779 KB |
+| Dashboard, desktop | 0.5 s / 0.6 s | 0 | 0 ms | 603 KB |
+
 ## Limitations
 
 - It covers 20 selected questions, not every obligation in the law and its regulations.
