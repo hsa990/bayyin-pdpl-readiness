@@ -6,13 +6,13 @@ A bilingual (English and Arabic) readiness assessment for the Saudi Personal Dat
 
 This is a functional portfolio demo and an educational tool. It is not legal advice, an official audit or a certification of compliance. The organization in it, Namaa Commerce, is invented, as are its people, documents and findings.
 
-![Landing page with a 3D structure of twenty question sheets](docs/screenshots/landing.png)
+![Landing page: a dark hall of twenty glass slabs, one per question, lit through slits in the wall](docs/screenshots/landing.png)
 
 | Dashboard | Assessment |
 | --- | --- |
 | ![Dashboard](docs/screenshots/dashboard.png) | ![One question with its answer, evidence and review](docs/screenshots/assessment.png) |
-| **Gaps in the 3D story** | **Arabic, right to left** |
-| ![Sheets that need attention, in amber](docs/screenshots/gaps.png) | ![Arabic dashboard](docs/screenshots/dashboard-ar.png) |
+| **The hall seen from above** | **Arabic, right to left** |
+| ![Light forms twenty lines on the floor, and lines with open questions stop at an amber mark](docs/screenshots/gaps.png) | ![Arabic dashboard](docs/screenshots/dashboard-ar.png) |
 
 ## What you can do
 
@@ -52,7 +52,7 @@ The SDAIA files refused automated access, so their content is not relied on. A q
 
 ## Architecture
 
-Next.js App Router, React, TypeScript, Tailwind CSS, Zustand, Zod, Three.js with React Three Fiber, and React-PDF. Every page is prerendered.
+Next.js App Router, React, TypeScript, Tailwind CSS, Zustand, Zod, Three.js, and React-PDF. Every page is prerendered.
 
 ```
 src/domain      Questions, sources, schema, status rules, metrics, report model. No React.
@@ -63,7 +63,8 @@ tests, e2e      Unit tests and browser tests
 ```
 
 - The dashboard, report preview and PDF read the same report model and metrics, so they cannot disagree.
-- The 3D scene is built from the 20 real questions. WebGL loads only when idle on capable devices. Otherwise, and with reduced motion, an SVG drawn from the same layout is shown.
+- The 3D scene is live, not a video. Each of the 20 glass slabs is a real question from the demo data, and light passes through a slab only where the answer, its evidence and the review agree. Seen from above, the floor becomes a page of 20 lines, and those still open stop at an amber mark. Scrolling moves the camera, and selecting a slab opens its question.
+- The hall itself is not a 3D model. Its floor, walls, light, reflections and glass are calculated in shaders in [`src/components/marketing/film`](src/components/marketing/film), so there are no model or image files to download. WebGL loads only when idle on capable devices, draws only while something changes, and lowers its own quality if frames run slow. Otherwise, and with reduced motion, an SVG drawn from the same camera and layout is shown.
 - The product name lives in one place, [`src/lib/site.ts`](src/lib/site.ts). It is a working name whose legal availability has not been checked.
 
 ### Data and persistence

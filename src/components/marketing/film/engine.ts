@@ -1,0 +1,425 @@
+import {
+  AdditiveBlending, BoxGeometry, DataTexture, DynamicDrawUsage, Euler, Group, HalfFloatType, InstancedBufferAttribute, InstancedMesh, LinearFilter,
+  LinearMipmapLinearFilter, Matrix4, Mesh, NoToneMapping, PerspectiveCamera, PlaneGeometry, Quaternion, Raycaster, RedFormat, Scene, ShaderMaterial,
+  Sphere, Texture, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget, type IUniform,
+} from "three";
+import { Cinema } from "./cinema";
+import { beamFragment, beamVertex, hallFragment, hallVertex, NEAR_CELLS, slabFragment, slabVertex } from "./shaders";
+import {
+  amberOn, barEnd, buildPoses, cameraAt, clamp01, COUNT, isFlagged, light, LINTELS, markOf, mix, PAGE, poseAt, ramp, SLAB, SLAB_Z, slitHeight, slitOpen, SLOPE, WALL,
+  type Mark, type SlabRecord,
+} from "./world";
+
+const MARK: Record<Mark, number> = { full: 0, fading: 1, gap: 2, open: 3, closed: 4 };
+const INTRO = 2.2;
+/** Lit dust drifts after the visitor moves, then comes to rest. Nothing here loops for ever. */
+const DRIFT = 4;
+
+export type FilmOptions = {
+  canvas: HTMLCanvasElement;
+  records: SlabRecord[];
+  etchings: { id: string; text: string }[];
+  dir: 1 | -1;
+  fonts: { display: string; text: string };
+  phone: boolean;
+  stage: () => number;
+  onHover: (i: number | null) => void;
+  onLost: () => void;
+};
+
+function wordsTexture() {
+  const w = 1024;
+  const data = new Uint8Array(w * COUNT);
+  for (let i = 0; i < COUNT; i++)
+    for (let x = 0; x < w; x++) {
+      const h = ((x + 0.5) / w) * 16 * SLOPE;
+      let v = clamp01((slitHeight(i) - h) / 0.02);
+      for (const [a, b] of LINTELS[i]!) v = Math.min(v, clamp01(Math.max(a - h, h - b) / 0.012));
+      data[i * w + x] = Math.round(v * 255);
+    }
+  const t = new DataTexture(data, w, COUNT, RedFormat, UnsignedByteType);
+  t.minFilter = t.magFilter = LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+/** Every question is written on its own slab, in the page's language. */
+function etchTexture({ etchings, dir, fonts }: FilmOptions, size: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const c = canvas.getContext("2d")!;
+  const [w, h] = [size / 10, size / 2];
+  const u = w / 100;
+  c.fillStyle = "#000";
+  c.fillRect(0, 0, size, size);
+  c.fillStyle = "#fff";
+  c.direction = dir === 1 ? "ltr" : "rtl";
+  c.textAlign = "start";
+  etchings.forEach(({ id, text }, i) => {
+    const x0 = (i % 10) * w;
+    const y0 = Math.floor(i / 10) * h;
+    const edge = dir === 1 ? x0 + 11 * u : x0 + 89 * u;
+    c.globalAlpha = 1;
+    c.font = `300 ${17 * u}px ${fonts.display}`;
+    c.fillText(id, edge, y0 + 38 * u);
+    c.fillRect(dir === 1 ? edge : edge - 20 * u, y0 + 49 * u, 20 * u, 1.1 * u);
+    c.globalAlpha = 0.85;
+    c.font = `400 ${9.4 * u}px ${fonts.text}`;
+    let line = "";
+    let y = y0 + 70 * u;
+    for (const word of `${text} `.split(" ")) {
+      if (line && (word === "" || c.measureText(`${line} ${word}`).width > 78 * u)) {
+        c.fillText(line, edge, y);
+        y += 14.5 * u;
+        line = word;
+      } else line = line ? `${line} ${word}` : word;
+    }
+  });
+  const t = new Texture(canvas);
+  t.format = RedFormat;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+}
+
+export class Film {
+  private gl: WebGLRenderer;
+  private scene = new Scene();
+  private camera = new PerspectiveCamera(38, 1, 0.3, 160);
+  private poses;
+  private marks: Mark[];
+  private order: number[];
+  private u;
+  private slabs: InstancedMesh;
+  private leaves: InstancedMesh;
+  private mirror = new Group();
+  private beams: InstancedMesh;
+  private aSlab = new InstancedBufferAttribute(new Float32Array(COUNT * 4), 4).setUsage(DynamicDrawUsage);
+  private aLight = new InstancedBufferAttribute(new Float32Array(COUNT * 4), 4).setUsage(DynamicDrawUsage);
+  private cinema: Cinema | null = null;
+  private raf = 0;
+  private last = 0;
+  private born = 0;
+  private active = 0;
+  private s: number;
+  private look = new Vector2();
+  private pointer = new Vector2();
+  private hasPointer = false;
+  private hot: number | null = null;
+  private heat = new Float32Array(COUNT);
+  private visible = true;
+  private ray = new Raycaster();
+  private size = { w: 1, h: 1, dpr: 1 };
+  private want = { w: 0, h: 0 };
+  /** Which camera to use. It follows the layout, while quality is fixed when the renderer is built. */
+  private narrow: boolean;
+  private slow = { sum: 0, n: 0, step: 0 };
+  private disposed = false;
+
+  constructor(private o: FilmOptions) {
+    this.gl = new WebGLRenderer({
+      canvas: o.canvas, antialias: true, alpha: false, stencil: false, powerPreference: "high-performance",
+      outputBufferType: o.phone ? UnsignedByteType : HalfFloatType,
+    });
+    this.gl.toneMapping = NoToneMapping;
+    if (process.env.NODE_ENV === "production") this.gl.debug.checkShaderErrors = false;
+    this.gl.setClearColor("#0e1a1f");
+    o.canvas.addEventListener("webglcontextlost", o.onLost);
+
+    const { poses, order } = buildPoses(o.records, o.dir);
+    this.poses = poses;
+    this.order = order;
+    this.marks = o.records.map((r) => markOf(r.status));
+    this.s = o.stage();
+    this.narrow = o.phone;
+
+    const near = Array.from({ length: NEAR_CELLS }, (_, k) => {
+      const z = PAGE.z0 + ((k + 0.5) / NEAR_CELLS) * (PAGE.z1 - PAGE.z0);
+      return SLAB_Z.reduce((best, v, i) => (Math.abs(v - z) < Math.abs(SLAB_Z[best]! - z) ? i : best), 0);
+    });
+    const v = <T,>(value: T): IUniform<T> => ({ value });
+    this.u = {
+      uA: v(this.marks.map((m, i) => new Vector4(SLAB_Z[i], barEnd(i), slitHeight(i), MARK[m]))),
+      uB: v(this.marks.map(() => new Vector4())),
+      uNear: v(near), uBars: v(wordsTexture()), uText: v(etchTexture(o, o.phone ? 1024 : 2048) as Texture),
+      uBar: v(0), uDoor: v(0), uAir: v(0), uTime: v(0), uDir: v(o.dir), uPix: v(0.001), uDirect: v(o.phone ? 1 : 0),
+      uCam: v(new Vector3()), uInv: v(new Matrix4()),
+    };
+
+    const back = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ uniforms: this.u, vertexShader: hallVertex, fragmentShader: hallFragment, depthTest: false, depthWrite: false }));
+    back.frustumCulled = false;
+    back.renderOrder = -10;
+
+    const box = (t: number) => {
+      const g = new BoxGeometry(t, SLAB.h, SLAB.d);
+      g.setAttribute("aSlab", this.aSlab);
+      g.setAttribute("aLight", this.aLight);
+      return g;
+    };
+    const glass = (mirror: boolean) =>
+      new ShaderMaterial({ uniforms: { ...this.u, uMirror: v(mirror ? 1 : 0) }, vertexShader: slabVertex, fragmentShader: slabFragment, transparent: mirror });
+    const place = <T extends InstancedMesh>(m: T) => {
+      m.instanceMatrix.setUsage(DynamicDrawUsage);
+      m.frustumCulled = false;
+      // Slabs travel, so the picking bounds have to cover the whole hall.
+      m.boundingSphere = new Sphere(new Vector3(0, 0, -15), 80);
+      return m;
+    };
+    const slabBox = box(SLAB.t);
+    this.slabs = place(new InstancedMesh(slabBox, glass(false), COUNT));
+
+    // Linked documents: a sheet of paper that settles on its slab in the second stage.
+    const leafBox = new BoxGeometry(0.012, 0.82, 0.58);
+    const leafSlab = new Float32Array(COUNT * 4);
+    for (let i = 0; i < COUNT; i++) leafSlab.set([i, 0, 0, 1], i * 4);
+    leafBox.setAttribute("aSlab", new InstancedBufferAttribute(leafSlab, 4));
+    leafBox.setAttribute("aLight", new InstancedBufferAttribute(new Float32Array(COUNT * 4).map((_, k) => (k % 4 === 3 ? 0.7 : 0)), 4));
+    this.leaves = place(new InstancedMesh(leafBox, glass(false), COUNT));
+
+    const twin = place(new InstancedMesh(slabBox, glass(true), COUNT));
+    twin.instanceMatrix = this.slabs.instanceMatrix;
+    twin.renderOrder = -5;
+    this.mirror.scale.y = -1;
+    this.mirror.add(twin);
+    this.mirror.visible = !o.phone;
+
+    const sheet = new PlaneGeometry(1, 1);
+    sheet.setAttribute("aIndex", new InstancedBufferAttribute(new Float32Array(COUNT).map((_, i) => i), 1));
+    this.beams = place(new InstancedMesh(
+      sheet,
+      new ShaderMaterial({ uniforms: this.u, vertexShader: beamVertex, fragmentShader: beamFragment, transparent: true, depthWrite: false, side: 2, blending: AdditiveBlending }),
+      COUNT,
+    ));
+    this.beams.renderOrder = 5;
+    const m = new Matrix4();
+    for (let i = 0; i < COUNT; i++) {
+      const len = barEnd(i) - WALL.x;
+      const h = slitHeight(i);
+      m.makeScale(len, h, 1).setPosition((WALL.x + len / 2) * o.dir, h / 2, SLAB_Z[i]!);
+      this.beams.setMatrixAt(i, m);
+    }
+    this.scene.add(back, this.mirror, this.slabs, this.leaves, this.beams);
+
+    if (!o.phone) {
+      this.cinema = new Cinema();
+      this.gl.setEffects([this.cinema]);
+    }
+  }
+
+  /** Compile everything off the critical path, against the kind of buffer the film is drawn into. */
+  async prepare() {
+    const rt = this.o.phone ? null : new WebGLRenderTarget(1, 1, { type: HalfFloatType });
+    this.gl.setRenderTarget(rt);
+    const ready = this.gl.compileAsync(this.scene, this.camera);
+    this.gl.setRenderTarget(null);
+    await ready;
+    rt?.dispose();
+    // Drivers finish some work only on the first real draw. Spend it now, unseen, rather than mid-scroll.
+    for (const s of [2, 3.4, 3.9]) {
+      if (this.disposed) return;
+      this.s = s;
+      this.update(0.001, INTRO + 1);
+      this.gl.render(this.scene, this.camera);
+      await new Promise(requestAnimationFrame);
+    }
+    if (this.disposed) return;
+    // A driver that rejects a shader does so silently. Better the still than an empty hall.
+    const ctx = this.gl.getContext();
+    if (this.gl.info.programs?.some((p) => !ctx.getProgramParameter((p as unknown as { program: WebGLProgram }).program, ctx.LINK_STATUS))) throw new Error("The scene could not be compiled");
+    this.s = this.o.stage();
+    this.born = this.last = performance.now();
+    this.active = this.born;
+    this.frame(this.born);
+  }
+
+  resize(w: number, h: number, narrow: boolean) {
+    this.narrow = narrow;
+    this.want = { w, h };
+    // Resizing clears the canvas, so once the scene is running it happens right before a draw.
+    if (this.born) this.wake();
+    else this.fit();
+  }
+  private fit() {
+    const { w, h } = this.want;
+    if (!w || !h) return;
+    const cap = this.o.phone ? 1.25 : 1.5;
+    const dpr = Math.min(window.devicePixelRatio || 1, this.slow.step >= 2 ? 1 : cap);
+    if (this.size.w === w && this.size.h === h && this.size.dpr === dpr) return;
+    this.size = { w, h, dpr };
+    this.gl.setPixelRatio(dpr);
+    this.gl.setSize(w, h, false);
+  }
+  setVisible(on: boolean) {
+    this.visible = on;
+    if (on) this.wake();
+  }
+  point(x: number, y: number) {
+    this.pointer.set(x, y);
+    this.hasPointer = true;
+    this.active = performance.now();
+    this.wake();
+  }
+  leave() {
+    this.hasPointer = false;
+    this.pointer.set(0, 0);
+    this.wake();
+  }
+  wake() {
+    if (!this.raf && this.born && this.visible && !this.disposed) {
+      this.last = performance.now();
+      this.raf = requestAnimationFrame(this.frame);
+    }
+  }
+
+  private frame = (now: number) => {
+    this.raf = 0;
+    if (this.disposed || !this.visible) return;
+    this.fit();
+    const raw = (now - this.last) / 1000;
+    const dt = Math.min(0.05, Math.max(0.001, raw));
+    this.last = now;
+    const goal = this.o.stage();
+    if (Math.abs(goal - this.s) > 0.002) this.active = now;
+    this.s += (goal - this.s) * (1 - Math.exp(-dt * 5));
+    if (Math.abs(goal - this.s) < 0.0002) this.s = goal;
+    const age = (now - this.born) / 1000;
+    const idle = (now - this.active) / 1000;
+    this.u.uTime.value += dt * (1 - ramp(DRIFT * 0.5, DRIFT, idle));
+    const moved = this.update(dt, age);
+    this.gl.render(this.scene, this.camera);
+    if (age > INTRO) this.watch(raw);
+    if (this.raf) return;
+    if (moved || goal !== this.s || age < INTRO || (idle < DRIFT && this.u.uAir.value > 0.002)) this.raf = requestAnimationFrame(this.frame);
+  };
+
+  /** If the device cannot keep up, give up quality in the order people notice least. */
+  private watch(dt: number) {
+    const w = this.slow;
+    // Longer than this is a pause, not a slow frame.
+    if (dt <= 0 || dt > 0.25) return;
+    w.sum += dt;
+    if (++w.n < 40 && w.sum < 0.7) return;
+    const ms = (w.sum / w.n) * 1000;
+    w.sum = w.n = 0;
+    if (ms < 21 || w.step >= 3) return;
+    w.step++;
+    if (w.step === 1 && this.cinema) this.cinema.grade.uniforms.bloom!.value = 0;
+    if (w.step === 3) this.mirror.visible = false;
+  }
+
+  private tmp = { m: new Matrix4(), q: new Quaternion(), e: new Euler(), p: new Vector3(), k: new Vector3() };
+
+  private update(dt: number, age: number) {
+    const { s, u, o } = this;
+    const { m, q, e, p, k } = this.tmp;
+    let moving = false;
+
+    /* camera */
+    const cam = cameraAt[this.narrow ? "phone" : "desktop"](s, o.dir);
+    const free = 1 - ramp(2.2, 2.5, s) + ramp(3.6, 3.85, s) * (1 - ramp(4.4, 4.8, s));
+    const damp = 1 - Math.exp(-dt * 3.2);
+    for (const [axis, target] of [["x", this.pointer.x], ["y", this.pointer.y]] as const) {
+      const d = target - this.look[axis];
+      this.look[axis] += d * damp;
+      moving ||= Math.abs(d) > 0.002;
+    }
+    const opening = s < 0.1 ? 1 - ramp(0, INTRO, age) : 0;
+    this.camera.position.set(cam.p[0] + this.look.x * 0.32 * free, cam.p[1] + this.look.y * 0.12 * free, cam.p[2] + opening * 2.4);
+    this.camera.rotation.set(cam.pitch - this.look.y * 0.012 * free, cam.yaw - this.look.x * 0.022 * free, 0, "YXZ");
+    this.camera.fov = cam.fov;
+    this.camera.aspect = this.size.w / this.size.h;
+    this.camera.updateProjectionMatrix();
+    // Lens shift, as on an architectural camera: the hall moves beside the copy and its verticals stay vertical.
+    this.camera.projectionMatrix.elements[8] = -cam.shift[0];
+    this.camera.projectionMatrix.elements[9] = -cam.shift[1];
+    this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
+    this.camera.updateMatrixWorld();
+    u.uCam.value.set(this.camera.position.x * o.dir, this.camera.position.y, this.camera.position.z);
+    u.uInv.value.multiplyMatrices(this.camera.matrixWorld, this.camera.projectionMatrixInverse);
+    u.uPix.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (this.size.h * this.size.dpr);
+
+    this.pick();
+
+    /* light */
+    const wake = s < 0.1 ? ramp(0, 1.2, age) : 1;
+    u.uBar.value = light.bar(s);
+    u.uDoor.value = light.door(s) * wake;
+    u.uAir.value = light.air(s);
+    this.beams.visible = u.uAir.value > 0.001;
+    const mark = 1 - ramp(3.24, 3.5, s);
+    for (let i = 0; i < COUNT; i++) {
+      const target = this.hot === i ? 1 : 0;
+      const d = target - this.heat[i]!;
+      this.heat[i] = Math.abs(d) < 0.004 ? target : this.heat[i]! + d * (1 - Math.exp(-dt * 11));
+      moving ||= d !== 0;
+      const enter = s < 0.1 ? ramp(0.35 + (COUNT - 1 - i) * 0.045, 0.95 + (COUNT - 1 - i) * 0.045, age) : 1;
+      const flagged = isFlagged(this.marks[i]!);
+      u.uB.value[i]!.set(slitOpen(s, i) * enter, flagged ? amberOn(s, i) * mark : 0, this.heat[i]!, 0);
+
+      /* glass */
+      const pose = poseAt(this.poses[i]!, s, i);
+      p.set(...pose.p);
+      q.setFromEuler(e.set(...pose.r));
+      k.set(1, pose.sy, 1);
+      this.slabs.setMatrixAt(i, m.compose(p, q, k));
+      const home = Math.max(1 - ramp(0.15, 0.3, s), ramp(1.4 + i * 0.012, 1.52 + i * 0.012, s)) * (1 - ramp(3.2, 3.35, s));
+      const amber = flagged ? amberOn(s, i) : 0;
+      const n = this.order.indexOf(i);
+      const tread = ramp(3.35, 3.7, s);
+      const level = mix(1, mix(1.25, 0.6, n / Math.max(1, this.order.length - 1)), tread);
+      const gap = this.marks[i] === "gap" || (n >= 0 && o.records[i]!.priority !== null && tread > 0);
+      this.aSlab.setXYZW(i, i, gap ? amber * level * (this.marks[i] === "gap" ? 1 : tread) : 0, amber * level, 0);
+      this.aLight.setXYZW(i, home, this.heat[i]!, mix(1, 0.55, tread), n < 0 && tread > 0 ? mix(1, 0.45, tread) : 1);
+
+      const arrive = o.records[i]!.evidence ? ramp(1.52 + i * 0.011, 1.76 + i * 0.011, s) : 0;
+      const gone = ramp(2.3, 2.45, s);
+      q.setFromEuler(e.set(0, (1 - arrive) * 1.9 * o.dir, (1 - arrive) * (0.5 + 0.06 * i)));
+      p.set(mix(6.5, SLAB.x + 0.075, arrive) * o.dir, 1.32 + Math.sin(arrive * Math.PI) * 0.9, SLAB_Z[i]! + (1 - arrive) * 2.2);
+      k.setScalar(arrive > 0.001 && gone < 0.999 ? 1 - gone : 0);
+      this.leaves.setMatrixAt(i, m.compose(p, q, k));
+    }
+    this.slabs.instanceMatrix.needsUpdate = this.leaves.instanceMatrix.needsUpdate = true;
+    this.aSlab.needsUpdate = this.aLight.needsUpdate = true;
+    this.leaves.visible = s > 1.45 && s < 2.5;
+    this.mirror.visible = !o.phone && this.slow.step < 3 && cam.p[1] < 12;
+    return moving;
+  }
+
+  /** From above, a whole line of the page answers to the pointer. Elsewhere, the slab itself does. */
+  private pick() {
+    let next: number | null = null;
+    if (this.hasPointer && this.s < 4.5) {
+      this.ray.setFromCamera(this.pointer, this.camera);
+      if (this.s > 2.6 && this.s < 3.22) {
+        const { origin, direction } = this.ray.ray;
+        const t = -origin.y / direction.y;
+        const x = (origin.x + direction.x * t) * this.o.dir;
+        const z = origin.z + direction.z * t;
+        const i = SLAB_Z.findIndex((v) => Math.abs(v - z) < 0.525);
+        if (i >= 0 && x > WALL.x && x < 6) next = i;
+      } else next = this.ray.intersectObject(this.slabs)[0]?.instanceId ?? null;
+    }
+    if (next === this.hot) return;
+    this.hot = next;
+    this.o.onHover(next);
+  }
+  get target() {
+    return this.hot;
+  }
+
+  dispose() {
+    this.disposed = true;
+    cancelAnimationFrame(this.raf);
+    this.o.canvas.removeEventListener("webglcontextlost", this.o.onLost);
+    for (const mesh of [this.slabs, this.leaves, this.beams, ...this.mirror.children, this.scene.children[0]!] as Mesh[]) {
+      mesh.geometry.dispose();
+      (mesh.material as ShaderMaterial).dispose();
+    }
+    this.u.uBars.value.dispose();
+    this.u.uText.value.dispose();
+    this.cinema?.dispose();
+    this.gl.dispose();
+    this.gl.forceContextLoss();
+  }
+}

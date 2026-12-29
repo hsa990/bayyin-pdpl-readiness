@@ -48,30 +48,32 @@ export const en = {
     ctaSecondary: "See how it works",
     heroNote: "An educational readiness assessment for the Saudi Personal Data Protection Law. Not legal advice, an official audit or a certification.",
     sceneAlt:
-      "Twenty translucent document sheets, one for each assessment question, connected by fine lines to eight topic nodes on a central column.",
-    sceneHint: "Each sheet is one of the 20 questions in the demo.",
+      "Twenty glass slabs, one for each assessment question, stand in a dark hall. Light reaches each one through its own slit in the wall.",
+    sceneHint: "Each glass slab is one of the 20 questions in the demo. Select one to open it.",
     stages: [
       {
         title: "It starts scattered.",
         body: "Policies in one folder, contracts in another, and answers in someone's inbox. Each piece may be fine. Nobody can see the whole.",
-        alt: "The sheets drift apart and the connecting lines are gone.",
+        alt: "The slabs drift apart and the light goes out.",
       },
       {
         title: "Then every requirement finds its evidence.",
         body: "Twenty questions, each mapped to an article of the law or its regulations. Documents are linked to the answer they support.",
-        alt: "The sheets gather in eight groups and lines connect them to the central column.",
+        alt: "The slabs stand in eight groups. Linked documents settle on them, and light passes where the answer is supported.",
       },
       {
         title: "Gaps stop hiding.",
         body: "A yes without a document stays unsupported. An unknown stays unknown. A reviewer decides what is a gap and what only needs clarification.",
-        alt: "Sheets with open findings slide out of line and turn amber.",
+        alt: "Seen from above, the light forms twenty lines on a page. Lines with open questions stop at an amber mark, solid for a confirmed gap and hollow for the rest.",
       },
       {
         title: "And the work gets an order.",
         body: "Each finding leads to an action with an owner, a date and proof of closure. The plan is the output, not a score.",
-        alt: "The sheets line up in ascending order as a clear plan.",
+        alt: "The amber slabs lie down as steps in order of priority, leading up to a bright doorway.",
       },
     ],
+    allQuestions: "See all 20 questions",
+    tally: { supported: "Supported by evidence", awaiting: "Awaiting review", gap: "Confirmed gap", open: "Open, not a confirmed gap", closed: "Not applicable" },
     demoTitle: "Follow one answer all the way through",
     demoBody: "This is the working product with the demo company's records. Pick a requirement and trace what was said, what was shown and what was concluded.",
     demoPick: "Choose a requirement",

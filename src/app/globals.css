@@ -92,6 +92,13 @@
   }
 }
 
+@layer base {
+  :root {
+    /* The hall and the reading sections share one left edge on every screen width. */
+    --gutter: max(5rem, calc((100vw - 82rem) / 2));
+  }
+}
+
 @layer components {
   .display {
     font-family: var(--font-display);
@@ -114,6 +121,36 @@
   html[lang="ar"] .heading {
     letter-spacing: 0;
     line-height: 1.5;
+  }
+  /* Keeps the copy dark whatever is happening behind it. In rem, because the copy is as well. */
+  .film-scrim {
+    background: linear-gradient(to right, rgb(14 26 31 / 0.96) 0, rgb(14 26 31 / 0.93) calc(var(--gutter) + 20rem), rgb(14 26 31 / 0.84) calc(var(--gutter) + 28rem), rgb(14 26 31 / 0.4) calc(var(--gutter) + 35rem), rgb(14 26 31 / 0.12) calc(var(--gutter) + 43rem), transparent calc(var(--gutter) + 50rem));
+  }
+  [dir="rtl"] .film-scrim {
+    transform: scaleX(-1);
+  }
+  .light-line {
+    background: linear-gradient(to right, #d6f0e6, var(--color-mint));
+    box-shadow: 0 0 1.75rem 0.25rem rgb(143 217 190 / 0.28);
+  }
+  [dir="rtl"] .light-line {
+    background: linear-gradient(to left, #d6f0e6, var(--color-mint));
+  }
+  /* Lens shift for the still, matching the camera in film/world.ts. */
+  .film-still > svg {
+    transform: translate(var(--shift, 0%), var(--drop, 0%));
+  }
+  @media (min-width: 64rem) {
+    .film-still { --shift: 15%; }
+    .film-still[data-step="0"] { --shift: 6%; }
+    .film-still[data-step="2"] { --shift: 21%; }
+    .film-still[data-step="3"] { --shift: 21%; }
+    .film-still[data-step="4"] { --shift: 19%; --drop: 18%; }
+    [dir="rtl"] .film-still { --shift: -15%; }
+    [dir="rtl"] .film-still[data-step="0"] { --shift: -6%; }
+    [dir="rtl"] .film-still[data-step="2"] { --shift: -21%; }
+    [dir="rtl"] .film-still[data-step="3"] { --shift: -21%; }
+    [dir="rtl"] .film-still[data-step="4"] { --shift: -19%; }
   }
   .field {
     width: 100%;

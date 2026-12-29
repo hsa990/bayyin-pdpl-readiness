@@ -38,13 +38,28 @@ test("reduced motion and missing WebGL both keep the drawn scene", async ({ brow
     await page.goto("/en");
     await page.waitForTimeout(2000);
     await expect(page.locator("canvas")).toHaveCount(0);
-    const scene = page.getByRole("img", { name: /Twenty translucent/ });
-    await expect(scene.locator("polygon")).toHaveCount(20);
-    const amber = () => scene.locator('polygon[stroke="#e3a23c"]').count();
+    const scene = page.getByRole("img", { name: /Twenty glass slabs/ });
+    await expect(scene.locator("[data-slab]")).toHaveCount(20);
+    const amber = () => scene.locator('[data-slab="open"]').count();
     expect(await amber()).toBe(0);
     await page.getByRole("heading", { name: "Gaps stop hiding." }).scrollIntoViewIfNeeded();
     await expect.poll(amber).toBeGreaterThan(0);
+    await page.getByRole("heading", { name: "Then every requirement" }).scrollIntoViewIfNeeded();
+    await expect.poll(() => scene.locator("[data-sheet]").count()).toBeGreaterThan(5);
     await page.close();
+  }
+});
+
+test("the second call to action lands on readable copy, not behind the hall", async ({ page }) => {
+  for (const [width, height] of [[390, 844], [720, 450], [768, 1024], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const [lang, title, cta] of [["en", "It starts scattered.", "See how it works"], ["ar", "البداية معلومات متفرقة.", "شاهد طريقة العمل"]] as const) {
+      await page.goto(`/${lang}`);
+      await page.getByRole("link", { name: cta }).click();
+      const covered = width < 1024 ? height * 0.52 : 0;
+      await expect.poll(async () => (await page.getByRole("heading", { name: title }).boundingBox())!.y).toBeGreaterThanOrEqual(covered);
+      await expect(page.getByRole("heading", { name: title })).toBeInViewport({ ratio: 1 });
+    }
   }
 });
 

@@ -17,7 +17,7 @@ export function SiteHeader({ lang, dark = false }: { lang: Lang; dark?: boolean 
   ] as const;
   return (
     <header className={cn("z-20 w-full", dark ? "on-dark absolute inset-x-0 top-0 text-paper" : "border-b border-line")}>
-      <nav aria-label={t.nav.label} className="flex min-h-20 items-center gap-x-4 px-6 md:gap-x-8 sm:px-10 xl:px-20">
+      <nav aria-label={t.nav.label} className="flex min-h-20 items-center gap-x-4 px-6 md:gap-x-8 sm:px-10 xl:px-(--gutter)">
         <Link href={`/${lang}`} className="me-auto flex min-h-11 items-center gap-3 font-display text-xl">
           <Mark className={cn("w-8 rtl:-scale-x-100", dark ? "text-mint" : "text-emerald")} />
           {BRAND[lang]}
@@ -56,7 +56,7 @@ export function SiteFooter({ lang }: { lang: Lang }) {
   const t = getDictionary(lang);
   const item = "inline-flex min-h-11 items-center underline-offset-4 hover:underline";
   return (
-    <footer className="on-dark bg-ink px-6 pb-10 pt-14 text-fog sm:px-10 xl:px-20">
+    <footer className="on-dark bg-ink px-6 pb-10 pt-14 text-fog sm:px-10 xl:px-(--gutter)">
       <div className="flex flex-wrap items-start justify-between gap-x-16 gap-y-8 border-t border-steel pt-8">
         <div className="max-w-md">
           <p className="font-display text-xl text-paper">{BRAND[lang]}</p>

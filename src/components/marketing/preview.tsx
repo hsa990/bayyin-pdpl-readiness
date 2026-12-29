@@ -15,11 +15,20 @@ import { TraceNode } from "../ui/trace";
 
 export type Sample = { question: Question; response: Response; docs: Evidence[]; findings: Finding[] };
 
-function Part({ title, state, last, children }: { title: string; state: NodeState; last?: boolean; children: ReactNode }) {
+/** The line of light from the hall: it runs on while the record holds, and gives out where it does not. */
+function Part({ title, state, lit, last, children }: { title: string; state: NodeState; lit?: boolean; last?: boolean; children: ReactNode }) {
   return (
     <section className="relative pb-8 ps-9 last:pb-0 lg:pb-0 lg:ps-0 lg:pt-10">
       {!last && (
-        <span aria-hidden className="absolute bottom-0 start-[0.6875rem] top-4 border-s border-line-strong lg:bottom-auto lg:end-0 lg:start-3 lg:top-[0.6875rem] lg:border-s-0 lg:border-t" />
+        <span
+          aria-hidden
+          className={cn(
+            "absolute bottom-0 top-4 lg:bottom-auto lg:end-0 lg:start-3 lg:border-s-0",
+            lit
+              ? "start-[0.625rem] border-s-[3px] border-emerald lg:top-[0.625rem] lg:border-t-[3px]"
+              : "start-[0.6875rem] border-s border-dashed border-line-strong lg:top-[0.6875rem] lg:border-t",
+          )}
+        />
       )}
       <svg viewBox="0 0 24 24" aria-hidden className="absolute start-0 top-0 size-6 rtl:-scale-x-100">
         <circle cx="12" cy="12" r="12" fill="var(--color-sheet)" />
@@ -52,7 +61,7 @@ export function Preview({ samples }: { samples: Sample[] }) {
               key={s.question.id}
               className={cn(
                 "relative block cursor-pointer rounded-md border px-4 py-3 text-[0.9375rem] transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-emerald",
-                i === index ? "border-ink bg-white" : "border-transparent hover:bg-paper",
+                i === index ? "border-ink bg-white forced-colors:border-4 forced-colors:border-[Highlight]" : "border-transparent hover:bg-paper",
               )}
             >
               <input
@@ -80,11 +89,11 @@ export function Preview({ samples }: { samples: Sample[] }) {
         <p className="mt-4 max-w-2xl text-lg">{tx(q.paraphrase)}</p>
 
         <div className="mt-9 lg:grid lg:grid-cols-3">
-          <Part title={t.landing.demoSaid} state={trace.answer}>
+          <Part title={t.landing.demoSaid} state={trace.answer} lit={trace.answer === "full"}>
             <p className="heading text-2xl">{r.answer ? t.answer[r.answer] : t.status.unanswered}</p>
             <p className="mt-2 text-[0.9375rem]">{tx(r.notes)}</p>
           </Part>
-          <Part title={t.landing.demoShown} state={trace.evidence}>
+          <Part title={t.landing.demoShown} state={trace.evidence} lit={trace.answer === "full" && trace.evidence === "full"}>
             {docs.length === 0 ? (
               <p className="mt-1">{t.landing.demoNoEvidence}</p>
             ) : (
@@ -113,8 +122,8 @@ export function Preview({ samples }: { samples: Sample[] }) {
             {findings.length === 0 && <p className="mt-2 text-[0.9375rem]">{t.landing.demoNoFinding}</p>}
             {findings.map((f) => (
               <div key={f.id} className="mt-2 text-[0.9375rem]">
-                <p className="mb-1.5">{tx(f.title)}</p>
-                <Badge tone={TYPE_TONE[f.type]}>{t.findings.types[f.type]}</Badge>
+                <p>{tx(f.title)}</p>
+                {t.findings.types[f.type] !== t.conclusion[r.conclusion] && <p className="mt-1.5"><Badge tone={TYPE_TONE[f.type]}>{t.findings.types[f.type]}</Badge></p>}
               </div>
             ))}
           </Part>
