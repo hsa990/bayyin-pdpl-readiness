@@ -108,11 +108,11 @@ Median of three loads of the live site on 29 December 2026, from one computer wi
 
 | Page | First and largest contentful paint | Layout shift | Blocking time | Transferred |
 | --- | --- | --- | --- | --- |
-| Landing, desktop, 3D on | 0.7 s / 0.7 s | 0 | 0 ms | 697 KB |
-| Landing, phone size, 4x slower CPU, 1.6 Mbps, 3D on | 1.8 s / 1.8 s | 0.021 | 265 ms | 681 KB |
+| Landing, desktop, 3D on | 0.5 s / 0.5 s | 0 | 0 ms | 761 KB |
+| Landing, phone size, 4x slower CPU, 1.6 Mbps, 3D on | 2.0 s / 2.0 s | 0.021 | 248 ms | 745 KB |
 | Dashboard, desktop | 0.4 s / 0.5 s | 0 | 0 ms | 608 KB |
 
-The landing page rows were measured before its latest redesign.
+Scrolling the landing page held about 179 frames a second at 2560x1440 on that computer. On a first visit with an empty graphics cache, about a dozen frames took longer than 50 ms while the browser prepared the effects. None did on the second pass.
 
 ## Limitations
 
