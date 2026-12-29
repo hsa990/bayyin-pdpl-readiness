@@ -8,7 +8,7 @@ export type Tone = "good" | "review" | "strong" | "urgent" | "neutral" | "dark";
 const TONES: Record<Tone, string> = {
   good: "bg-emerald-soft text-emerald-deep",
   review: "bg-amber-soft text-amber",
-  strong: "bg-amber text-white",
+  strong: "bg-amber text-white print:text-ink",
   urgent: "bg-red-soft text-red",
   neutral: "bg-wash text-slate",
   dark: "bg-steel text-paper",

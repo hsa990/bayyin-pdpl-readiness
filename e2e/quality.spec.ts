@@ -63,6 +63,32 @@ test("the second call to action lands on readable copy, not behind the hall", as
   }
 });
 
+test("the landing page prints as dark text on white paper", async ({ page }) => {
+  await page.emulateMedia({ media: "print" });
+  for (const lang of ["en", "ar"]) {
+    await page.goto(`/${lang}`);
+    await expect(page.locator("canvas")).toBeHidden();
+    await expect(page.locator('a[href="#main"]')).toBeHidden();
+    const pale = await page.evaluate(() => {
+      const seen = document.createRange();
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+      const out: string[] = [];
+      while (walk.nextNode()) {
+        const node = walk.currentNode;
+        seen.selectNodeContents(node);
+        if (!node.textContent?.trim() || !seen.getClientRects().length) continue;
+        c.fillStyle = getComputedStyle(node.parentElement!).color;
+        c.fillRect(0, 0, 1, 1);
+        const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
+        if (r! + g! + b! > 300) out.push(node.textContent.trim());
+      }
+      return out;
+    });
+    expect(pale).toEqual([]);
+  }
+});
+
 test("the whole landing page can be reached by native scrolling", async ({ page }) => {
   await page.goto("/en");
   await page.keyboard.press("End");

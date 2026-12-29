@@ -45,7 +45,7 @@ export default async function RootLayout({ children, params }: Props) {
       <body>
         <a
           href="#main"
-          className="fixed start-3 top-3 z-[100] -translate-y-24 rounded-md bg-ink px-4 py-2 text-white focus:translate-y-0"
+          className="print:hidden fixed start-3 top-3 z-[100] -translate-y-24 rounded-md bg-ink px-4 py-2 text-white focus:translate-y-0"
         >
           {getDictionary(lang).common.skip}
         </a>

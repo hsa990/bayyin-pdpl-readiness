@@ -235,3 +235,15 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Browsers leave out background colours when printing, so light text on dark sections would vanish. */
+@media print {
+  .on-dark,
+  .on-dark * {
+    background-color: transparent;
+    color: var(--color-ink);
+  }
+  .light-line {
+    display: none;
+  }
+}
