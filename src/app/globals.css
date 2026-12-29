@@ -242,6 +242,8 @@
   .on-dark * {
     background-color: transparent;
     color: var(--color-ink);
+    /* A colour fade that starts with printing never gets to finish. */
+    transition: none;
   }
   .light-line {
     display: none;

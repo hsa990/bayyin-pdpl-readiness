@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const ROUTES = ["", "/methodology", "/demo", "/demo/organization", "/demo/assessment", "/demo/evidence", "/demo/findings", "/demo/remediation", "/demo/report", "/demo/methodology"];
 
@@ -63,11 +63,40 @@ test("the second call to action lands on readable copy, not behind the hall", as
   }
 });
 
+/** The test browser draws in software, which the page declines. This gives it a graphics card's name. */
+const pretendGpu = (page: Page) =>
+  page.addInitScript(() => {
+    const original = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (name: number) {
+      return name === 0x9246 ? "Test GPU" : original.call(this, name);
+    };
+  });
+
+test("the scene runs on a graphics card and stays a drawing without one", async ({ browser }) => {
+  for (const gpu of [true, false]) {
+    const page = await browser.newPage();
+    if (gpu) await pretendGpu(page);
+    await page.goto("/en");
+    // The drawing fades out only once the first real frame is up.
+    if (gpu) await expect(page.locator(".film-still")).toHaveCSS("opacity", "0", { timeout: 20_000 });
+    else {
+      // Longer than the page waits before it would start the scene.
+      await page.waitForTimeout(2500);
+      await expect(page.locator("canvas")).toHaveCount(0);
+      await expect(page.locator("[data-slab]")).toHaveCount(20);
+    }
+    await page.close();
+  }
+});
+
 test("the landing page prints as dark text on white paper", async ({ page }) => {
-  await page.emulateMedia({ media: "print" });
   for (const lang of ["en", "ar"]) {
+    await page.emulateMedia({ media: "screen" });
     await page.goto(`/${lang}`);
-    await expect(page.locator("canvas")).toBeHidden();
+    const scene = page.locator(".film-still");
+    await expect(scene).toBeVisible();
+    await page.emulateMedia({ media: "print" });
+    await expect(scene).toBeHidden();
     await expect(page.locator('a[href="#main"]')).toBeHidden();
     const pale = await page.evaluate(() => {
       const seen = document.createRange();
