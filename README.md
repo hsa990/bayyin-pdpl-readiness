@@ -1,0 +1,115 @@
+# BAYYIN | بيّن
+
+A bilingual (English and Arabic) readiness assessment for the Saudi Personal Data Protection Law (PDPL). It connects each requirement to what an organization says, what its documents show, what a reviewer concludes and what happens next.
+
+**Live demo:** https://bayyin-pdpl-readiness.vercel.app
+
+This is a functional portfolio demo and an educational tool. It is not legal advice, an official audit or a certification of compliance. The organization in it, Namaa Commerce, is invented, as are its people, documents and findings.
+
+![Landing page with a 3D structure of twenty question sheets](docs/screenshots/landing.png)
+
+| Dashboard | Assessment |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![One question with its answer, evidence and review](docs/screenshots/assessment.png) |
+| **Gaps in the 3D story** | **Arabic, right to left** |
+| ![Sheets that need attention, in amber](docs/screenshots/gaps.png) | ![Arabic dashboard](docs/screenshots/dashboard-ar.png) |
+
+## What you can do
+
+1. Describe the organization, its processing and the scope.
+2. Answer 20 questions in eight topics, each mapped to official articles.
+3. Link documents and judge whether they support the answer.
+4. Record a reviewer's conclusion and raise findings.
+5. Assign remediation. An action closes only with proof and a reviewer's confirmation.
+6. Export a PDF report in English or Arabic that reflects the current state.
+
+No account is needed.
+
+## Methodology
+
+Three things are recorded separately for every question: the organization's answer, the support its evidence gives, and the reviewer's conclusion. A fixed, documented set of rules derives the status from them.
+
+- "Yes" is never treated as verified. Without a linked document it reads "No supporting evidence".
+- Missing evidence is its own finding type. It is never reported as a confirmed gap.
+- "Unknown" stays visible, and "Not applicable" needs an explanation.
+- Changing an answer or its evidence clears the review that described the old version.
+- There is no compliance percentage. Each figure shows what it counts and out of what.
+- No AI model takes part in the assessment.
+
+### How sources were verified
+
+Sources were read on 29 December 2026 and are listed in [`src/domain/sources.ts`](src/domain/sources.ts) with version, publication date, date checked and whether they are binding. Requirement text is a paraphrase, not a translation.
+
+| Source | Use |
+| --- | --- |
+| [Personal Data Protection Law](https://laws.boe.gov.sa/BoeLaws/Laws/LawDetails/b7cfae89-828e-4994-b167-adaa00e37188/1) | Mapped |
+| [Implementing Regulation](https://www.uqn.gov.sa/details?p=23595) | Mapped |
+| [Regulation on Personal Data Transfer outside the Kingdom](https://www.uqn.gov.sa/details?p=25412) | Mapped |
+| 2026 draft amendments to the Implementing Regulation | Listed as not in force, not used |
+| SDAIA rules on data protection officers, rules on the national register, breach guide | Listed, not opened, not used |
+
+The SDAIA files refused automated access, so their content is not relied on. A question that depends on such a source is marked "Needs legal verification" and never counts as supported. The mapping has not been reviewed by a lawyer.
+
+## Architecture
+
+Next.js App Router, React, TypeScript, Tailwind CSS, Zustand, Zod, Three.js with React Three Fiber, and React-PDF. Every page is prerendered.
+
+```
+src/domain      Questions, sources, schema, status rules, metrics, report model. No React.
+src/store       State and the repositories that persist it
+src/i18n        English and Arabic text
+src/components  app (workspace), marketing (landing page), report (PDF), ui (shared controls)
+tests, e2e      Unit tests and browser tests
+```
+
+- The dashboard, report preview and PDF read the same report model and metrics, so they cannot disagree.
+- The 3D scene is built from the 20 real questions. WebGL loads only when idle on capable devices. Otherwise, and with reduced motion, an SVG drawn from the same layout is shown.
+- The product name lives in one place, [`src/lib/site.ts`](src/lib/site.ts). It is a working name whose legal availability has not been checked.
+
+### Data and persistence
+
+The assessment is stored in `localStorage` and added files in IndexedDB, both on the visitor's device. Nothing is uploaded. You can export, import and reset it from "Demo data".
+
+- Imports are validated against a strict, versioned schema with size and cross-reference checks. A rejected file changes nothing.
+- Added files are limited to PDF, PNG, JPG, TXT and CSV, 5 MB each and 10 in total. The content is checked against the extension, and text is only ever shown as text. Exports hold file details, not the files.
+- Editing a supplied text replaces both language versions with what you typed.
+- The history is a convenience in the browser. It is not a tamper-proof audit trail.
+
+A production version would implement the two interfaces in [`src/store/repository.ts`](src/store/repository.ts) against an authenticated API. It would also need tenant isolation, separate roles for respondents and reviewers, private file storage with malware scanning, a server-side audit log, retention rules and a privacy review.
+
+## Run it locally
+
+Node.js 20.9 or later.
+
+```bash
+npm install
+npm run dev
+```
+
+No environment variables are required. See [`.env.example`](.env.example) for an optional one.
+
+## Tests
+
+```bash
+npm run check                    # lint, types, unit tests, production build
+npx playwright install chromium  # once
+npm run test:e2e                 # needs the production build above
+```
+
+To test a deployment, set `E2E_BASE_URL` to its address before running `npm run test:e2e`.
+
+The browser tests cover the full workflow from answer to exported PDF and reset, import and file rejection, automated WCAG A and AA checks with axe on every page in both languages, overflow at four widths, reduced motion and missing WebGL. Automated checks find only some accessibility problems. No assistive technology testing has been done.
+
+## Limitations
+
+- It covers 20 selected questions, not every obligation in the law and its regulations.
+- One assessment per browser, with no accounts or collaboration. The reviewer role is not enforced.
+- Clearing browser data deletes the assessment.
+- The Arabic PDF omits short vowel marks, because the PDF engine places them imprecisely.
+- Laws change. Check the current official text before acting on anything here.
+
+## Credits
+
+Project owner: [Hisham Albaiti](https://github.com/hsa990) ([LinkedIn](https://www.linkedin.com/in/hishamalbaiti/)), who set the brief, scope and requirements. Design, code, source research and tests were produced with AI-assisted development using Claude Code.
+
+Code is under the [MIT License](LICENSE). The Readex Pro and IBM Plex Sans Arabic fonts are under the SIL Open Font License ([copy](public/fonts/OFL.txt)). Icons are from Lucide (ISC). The 3D scene and logo are original.

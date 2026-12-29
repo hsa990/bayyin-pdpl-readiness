@@ -1,0 +1,200 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-ink: #0e1a1f;
+  --color-graphite: #1b2a30;
+  --color-steel: #34474e;
+  --color-slate: #4c5b61;
+  --color-line: #dcdad0;
+  --color-line-strong: #8a9290;
+  --color-paper: #f6f5f1;
+  --color-sheet: #fdfcfa;
+  --color-wash: #eeece4;
+  --color-emerald: #0b7a5b;
+  --color-emerald-deep: #075c44;
+  --color-emerald-soft: #dff0e8;
+  --color-mint: #8fd9be;
+  --color-amber: #8f5206;
+  --color-amber-line: #d9932b;
+  --color-amber-soft: #fbedd3;
+  --color-red: #b3261e;
+  --color-red-soft: #fae5e2;
+  --color-fog: #b4c2c4;
+
+  --font-sans: var(--font-plex), system-ui, sans-serif;
+  --font-display: var(--font-readex), var(--font-plex), system-ui, sans-serif;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.55;
+
+  /* Line height comes from .display and .heading, which differ by script. */
+  --text-lg--line-height: initial;
+  --text-xl--line-height: initial;
+  --text-2xl--line-height: initial;
+  --text-3xl--line-height: initial;
+  --text-4xl--line-height: initial;
+  --text-5xl--line-height: initial;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+  }
+  html[lang="ar"] body {
+    line-height: 1.75;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-emerald);
+    outline-offset: 2px;
+  }
+  .on-dark :focus-visible,
+  .on-dark:focus-visible {
+    outline-color: var(--color-mint);
+  }
+  ::selection {
+    background: var(--color-mint);
+    color: var(--color-ink);
+  }
+  button,
+  select,
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  .display {
+    font-family: var(--font-display);
+    font-weight: 300;
+    letter-spacing: -0.025em;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+  .heading {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+  /* Arabic letters join, so tracking would break words apart. They also need more height. */
+  html[lang="ar"] .display {
+    letter-spacing: 0;
+    line-height: 1.35;
+  }
+  html[lang="ar"] .heading {
+    letter-spacing: 0;
+    line-height: 1.5;
+  }
+  .field {
+    width: 100%;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-white);
+    padding: 0.5rem 0.75rem;
+    min-height: 2.75rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--color-ink);
+  }
+  @media (min-width: 64rem) {
+    .field {
+      font-size: 0.9375rem;
+    }
+  }
+  .field:focus-visible {
+    outline-offset: 0;
+    border-color: var(--color-emerald);
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--color-red);
+  }
+  .field:disabled {
+    background: var(--color-wash);
+    color: var(--color-slate);
+  }
+  textarea.field {
+    field-sizing: content;
+    min-height: 5.5rem;
+    max-height: 24rem;
+    resize: vertical;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 180ms var(--ease-out);
+  }
+  .slide {
+    animation: slide 220ms var(--ease-out);
+  }
+  [dir="rtl"] .slide {
+    animation-name: slide-rtl;
+  }
+  .fade {
+    animation: fade 160ms linear;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes slide {
+  from {
+    transform: translateX(3rem);
+    opacity: 0;
+  }
+}
+@keyframes slide-rtl {
+  from {
+    transform: translateX(-3rem);
+    opacity: 0;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
