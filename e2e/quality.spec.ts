@@ -183,7 +183,7 @@ test("the page stays whole when the scene's code does not arrive", async ({ brow
   const page = await browser.newPage({ reducedMotion: "no-preference" });
   await answerForGraphics(page, true);
   let refused = 0;
-  await page.route("**/_next/static/chunks/**", async (route) => {
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
     const response = await route.fetch();
     if (!(await response.text()).includes("The scene could not be compiled")) return route.fulfill({ response });
     refused++;
@@ -196,6 +196,7 @@ test("the page stays whole when the scene's code does not arrive", async ({ brow
   await expect(page.locator("[data-pose]")).toHaveCount(6);
   await expect(page.locator("canvas")).toHaveCount(0);
   expect(await stillsOnScreen(page)).toEqual(["hall"]);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.close();
 });
 
