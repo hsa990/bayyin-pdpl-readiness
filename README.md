@@ -104,15 +104,15 @@ The browser tests cover the full workflow from answer to exported PDF and reset,
 
 ## Measured performance
 
-Median of three loads of the live site on 29 December 2026, from one computer with a dedicated graphics card. These are lab measurements, not Lighthouse scores or field data.
+Median of three loads of the live site on 29 and 30 December 2026, from one computer with a dedicated graphics card. These are lab measurements, not Lighthouse scores or field data.
 
 | Page | First and largest contentful paint | Layout shift | Blocking time | Transferred |
 | --- | --- | --- | --- | --- |
-| Landing, desktop, 3D on | 0.5 s / 0.5 s | 0 | 0 ms | 761 KB |
-| Landing, phone size, 4x slower CPU, 1.6 Mbps, 3D on | 2.0 s / 2.0 s | 0.021 | 248 ms | 745 KB |
+| Landing, desktop, 3D on | 0.5 s / 0.5 s | 0 | 0 ms | 762 KB |
+| Landing, phone size, 4x slower CPU, 1.6 Mbps, 3D on | 2.0 s / 2.0 s | 0.021 | 333 ms | 746 KB |
 | Dashboard, desktop | 0.4 s / 0.5 s | 0 | 0 ms | 608 KB |
 
-Scrolling the landing page held about 179 frames a second at 2560x1440 on that computer. On a first visit with an empty graphics cache, about a dozen frames took longer than 50 ms while the browser prepared the effects. None did on the second pass.
+Scrolling the landing page held about 179 frames a second at 2560x1440 on that computer. On a first visit with an empty browser cache, a few frames still take 50 to 230 ms while the browser prepares the effects. The heaviest sections are painted once, unseen, before the opening to keep that low.
 
 ## Limitations
 
