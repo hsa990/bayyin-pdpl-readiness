@@ -123,7 +123,7 @@ export const SOURCES: Record<SourceId, Source> = {
     verification: "verified",
     note: {
       en: "Not in force and not used in any mapping. No adoption notice was found on the date checked. If adopted, it would take effect 60 days after Gazette publication and would change several mapped articles, including breach notification, storage within the Kingdom and registration.",
-      ar: "غير نافذ ولم يُستخدم في أي ربط. لم يُعثر على ما يفيد باعتماده حتى تاريخ التحقق. وإذا اعتُمد فسيُعمل به بعد 60 يوماً من نشره في الجريدة الرسمية، وسيغيّر عدداً من المواد المرتبطة هنا، ومنها الإشعار عن التسرب والتخزين داخل المملكة والتسجيل.",
+      ar: "غير نافذ ولم يُستخدم في أي ربط. لم يُعثر على ما يفيد باعتماده حتى تاريخ التحقق. وإذا اعتُمد فسيُعمل به بعد 60 يومًا من نشره في الجريدة الرسمية، وسيغيّر عددًا من المواد المرتبطة هنا، ومنها الإشعار عن التسرب والتخزين داخل المملكة والتسجيل.",
     },
   },
   "dpo-rules": {
@@ -183,7 +183,7 @@ export const SOURCES: Record<SourceId, Source> = {
     verification: "needs-verification",
     note: {
       en: "Guidance, not legislation. Listed so readers can find it. The official file could not be opened for this review and no mapping relies on it.",
-      ar: "دليل إرشادي وليس نصاً نظامياً، وأُدرج ليسهل الوصول إليه. تعذّر فتح الملف الرسمي أثناء هذه المراجعة ولا يعتمد عليه أي ربط.",
+      ar: "دليل إرشادي وليس نصًا نظاميًا، وأُدرج ليسهل الوصول إليه. تعذّر فتح الملف الرسمي أثناء هذه المراجعة ولا يعتمد عليه أي ربط.",
     },
   },
 };

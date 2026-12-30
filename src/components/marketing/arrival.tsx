@@ -8,6 +8,7 @@ import { QUESTIONS } from "@/domain/questions";
 import { useLang } from "@/i18n/provider";
 import { clamp01, COUNT, ease, isFlagged, markOf, ramp, SLAB_Z, type Mark, type SlabRecord } from "./film/world";
 import { getMotion, onMotion } from "./motion";
+import { warm } from "./warm";
 import "./arrival.css";
 
 /** How far up the floor a line gets, as a share of its path on screen. The same endings as in the hall. */
@@ -434,6 +435,17 @@ export function Arrival({ records }: { records: SlabRecord[] }) {
     });
     view.observe(host);
     const off = onMotion(wake);
+    const cool = warm(() => {
+      measure();
+      const sheet = document.createElement("canvas");
+      const sketch = new Floor(sheet, marks, mirror);
+      sketch.fit(box!);
+      sketch.draw(0, 1, 0, 0, lift);
+      sheet.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+      const glass = gate.cloneNode(false) as HTMLElement;
+      glass.append(gate.querySelector(".arrival-sun")!.cloneNode(true));
+      return [sheet, glass];
+    });
     still.addEventListener("change", measure);
     window.addEventListener("scroll", scroll, { passive: true });
     host.addEventListener("pointermove", move, { passive: true });
@@ -444,6 +456,7 @@ export function Arrival({ records }: { records: SlabRecord[] }) {
       size.disconnect();
       view.disconnect();
       off();
+      cool();
       still.removeEventListener("change", measure);
       window.removeEventListener("scroll", scroll);
       host.removeEventListener("pointermove", move);

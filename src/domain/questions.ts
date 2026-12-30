@@ -72,7 +72,7 @@ export const QUESTIONS: Question[] = [
     verification: "verified",
     practice: {
       en: "Give each record an owner and review it whenever a system or provider changes.",
-      ar: "عيّنوا مسؤولاً لكل سجل، وراجعوه عند تغيّر أي نظام أو مزود خدمة.",
+      ar: "عيّنوا مسؤولًا لكل سجل، وراجعوه عند تغيّر أي نظام أو مزود خدمة.",
     },
     evidenceHint: {
       en: "Processing inventory or record of processing activities",
@@ -84,11 +84,11 @@ export const QUESTIONS: Question[] = [
     topic: "governance",
     question: {
       en: "Have you documented whether you must appoint a data protection officer, and who is responsible for privacy day to day?",
-      ar: "هل وثّقتم ما إذا كان تعيين مسؤول حماية البيانات الشخصية لازماً، ومن يتولى مسؤولية الخصوصية في العمل اليومي؟",
+      ar: "هل وثّقتم ما إذا كان تعيين مسؤول حماية البيانات الشخصية لازمًا، ومن يتولى مسؤولية الخصوصية في العمل اليومي؟",
     },
     why: {
       en: "The duty depends on what the organization does. An undocumented assumption is hard to defend later.",
-      ar: "يتوقف الالتزام على طبيعة نشاط المنشأة، ويصعب لاحقاً تبرير افتراض غير موثق.",
+      ar: "يتوقف الالتزام على طبيعة نشاط المنشأة، ويصعب لاحقًا تبرير افتراض غير موثق.",
     },
     refs: [
       { source: "pdpl", article: 30, paragraphs: "2" },
@@ -105,7 +105,7 @@ export const QUESTIONS: Question[] = [
     verification: "verified",
     practice: {
       en: "Record the reasoning in one page, name a privacy lead either way, and revisit it yearly.",
-      ar: "دوّنوا التحليل في صفحة واحدة، وسمّوا مسؤولاً عن الخصوصية في كل الأحوال، وراجعوا القرار سنوياً.",
+      ar: "دوّنوا التحليل في صفحة واحدة، وسمّوا مسؤولًا عن الخصوصية في كل الأحوال، وراجعوا القرار سنويًا.",
     },
     evidenceHint: {
       en: "Appointment letter, or a memo explaining why one is not required",
@@ -117,7 +117,7 @@ export const QUESTIONS: Question[] = [
     topic: "governance",
     question: {
       en: "Have you determined whether you must register in the National Register of Controllers?",
-      ar: "هل حددتم ما إذا كان التسجيل في السجل الوطني لجهات التحكم لازماً عليكم؟",
+      ar: "هل حددتم ما إذا كان التسجيل في السجل الوطني لجهات التحكم لازمًا عليكم؟",
     },
     why: {
       en: "Registration depends on criteria set in separate rules, so it needs its own decision.",
@@ -138,7 +138,7 @@ export const QUESTIONS: Question[] = [
     verification: "needs-verification",
     practice: {
       en: "Ask counsel for a written view and keep it with the processing record.",
-      ar: "اطلبوا رأياً نظامياً مكتوباً واحفظوه مع سجل المعالجة.",
+      ar: "اطلبوا رأيًا نظاميًا مكتوبًا واحفظوه مع سجل المعالجة.",
     },
     evidenceHint: { en: "Registration certificate or written legal view", ar: "شهادة تسجيل أو رأي نظامي مكتوب" },
   },
@@ -160,16 +160,16 @@ export const QUESTIONS: Question[] = [
     ],
     paraphrase: {
       en: "Processing needs consent unless the law provides otherwise, for example to perform an agreement the individual is party to, or for a legitimate interest. Relying on legitimate interest requires a documented assessment first and excludes sensitive data.",
-      ar: "تتطلب المعالجة موافقة صاحب البيانات ما لم ينص النظام على خلاف ذلك، كتنفيذ اتفاق يكون طرفاً فيه أو تحقيق مصلحة مشروعة. ويستلزم الاعتماد على المصلحة المشروعة تقويماً موثقاً مسبقاً، ولا يشمل البيانات الحساسة.",
+      ar: "تتطلب المعالجة موافقة صاحب البيانات ما لم ينص النظام على خلاف ذلك، كتنفيذ اتفاق يكون طرفًا فيه أو تحقيق مصلحة مشروعة. ويستلزم الاعتماد على المصلحة المشروعة تقويمًا موثقًا مسبقًا، ولا يشمل البيانات الحساسة.",
     },
     applicability: {
       en: "Applies to all processing in scope. Order fulfilment, marketing and fraud checks are likely to rest on different bases.",
-      ar: "ينطبق على جميع عمليات المعالجة ضمن النطاق. وغالباً ما تختلف مسوغات تنفيذ الطلبات والتسويق وكشف الاحتيال.",
+      ar: "ينطبق على جميع عمليات المعالجة ضمن النطاق. وغالبًا ما تختلف مسوغات تنفيذ الطلبات والتسويق وكشف الاحتيال.",
     },
     verification: "verified",
     practice: {
       en: "Add a legal basis column to the processing record rather than keeping a separate list.",
-      ar: "أضيفوا عمود المسوغ النظامي إلى سجل المعالجة بدلاً من قائمة منفصلة.",
+      ar: "أضيفوا عمود المسوغ النظامي إلى سجل المعالجة بدلًا من قائمة منفصلة.",
     },
     evidenceHint: { en: "Processing record with legal basis per purpose", ar: "سجل معالجة يبين المسوغ لكل غرض" },
   },
@@ -192,7 +192,7 @@ export const QUESTIONS: Question[] = [
     ],
     paraphrase: {
       en: "Consent is given freely, separately for each purpose, and recorded so it can be verified later. Withdrawal must be possible at any time through steps no harder than giving consent, and processing then stops without undue delay.",
-      ar: "تصدر الموافقة بإرادة حرة ومستقلة لكل غرض، وتوثَّق بما يتيح التحقق منها لاحقاً. ويحق العدول عنها في أي وقت بإجراءات لا تزيد صعوبة عن إجراءات منحها، وتتوقف المعالجة بعدها دون تأخير غير مبرر.",
+      ar: "تصدر الموافقة بإرادة حرة ومستقلة لكل غرض، وتوثَّق بما يتيح التحقق منها لاحقًا. ويحق العدول عنها في أي وقت بإجراءات لا تزيد صعوبة عن إجراءات منحها، وتتوقف المعالجة بعدها دون تأخير غير مبرر.",
     },
     applicability: {
       en: "Applies to the loyalty programme and other optional features where Namaa relies on consent.",
@@ -224,7 +224,7 @@ export const QUESTIONS: Question[] = [
     ],
     paraphrase: {
       en: "Promotional messages sent through personal contact channels need the recipient's consent and a clear way to opt out. The sender must be identified, opting out must be free and at least as easy as opting in, and proof of consent is kept.",
-      ar: "يتطلب إرسال المواد الدعائية عبر وسائل الاتصال الشخصية موافقة المتلقي وآلية واضحة للتوقف. ويجب بيان هوية المرسل، وأن يكون إيقاف الرسائل مجانياً ولا يقل سهولة عن الموافقة، مع الاحتفاظ بما يثبتها.",
+      ar: "يتطلب إرسال المواد الدعائية عبر وسائل الاتصال الشخصية موافقة المتلقي وآلية واضحة للتوقف. ويجب بيان هوية المرسل، وأن يكون إيقاف الرسائل مجانيًا ولا يقل سهولة عن الموافقة، مع الاحتفاظ بما يثبتها.",
     },
     applicability: {
       en: "Applies. Namaa sends promotional SMS and email to past customers.",
@@ -281,7 +281,7 @@ export const QUESTIONS: Question[] = [
     ],
     paraphrase: {
       en: "When collecting data directly, controllers inform the person of the legal basis and purpose, whether each item is mandatory or optional, who collects it and who receives it, whether it will leave the Kingdom, the retention period or criteria, and their rights.",
-      ar: "عند جمع البيانات من صاحبها مباشرة، تحيطه جهة التحكم علماً بالمسوغ والغرض، وما إذا كان الجمع إلزامياً أم اختيارياً، وهوية من يجمعها والجهات المفصح لها، وما إذا كانت ستنقل خارج المملكة، ومدة الحفظ أو معاييرها، وحقوقه.",
+      ar: "عند جمع البيانات من صاحبها مباشرة، تحيطه جهة التحكم علمًا بالمسوغ والغرض، وما إذا كان الجمع إلزاميًا أم اختياريًا، وهوية من يجمعها والجهات المفصح لها، وما إذا كانت ستنقل خارج المملكة، ومدة الحفظ أو معاييرها، وحقوقه.",
     },
     applicability: {
       en: "Applies to registration, checkout, job applications and customer support forms.",
@@ -290,7 +290,7 @@ export const QUESTIONS: Question[] = [
     verification: "verified",
     practice: {
       en: "Put a one-line explanation beside each optional field.",
-      ar: "ضعوا شرحاً من سطر واحد بجوار كل حقل اختياري.",
+      ar: "ضعوا شرحًا من سطر واحد بجوار كل حقل اختياري.",
     },
     evidenceHint: { en: "Form captures or notice text at collection", ar: "لقطات للنماذج أو نص الإشعار عند الجمع" },
   },
@@ -320,7 +320,7 @@ export const QUESTIONS: Question[] = [
     verification: "verified",
     practice: {
       en: "Remove one unnecessary field each time a form is redesigned.",
-      ar: "احذفوا حقلاً غير ضروري عند كل إعادة تصميم لنموذج.",
+      ar: "احذفوا حقلًا غير ضروري عند كل إعادة تصميم لنموذج.",
     },
     evidenceHint: { en: "Data map or form field review", ar: "خريطة بيانات أو مراجعة لحقول النماذج" },
   },
@@ -345,7 +345,7 @@ export const QUESTIONS: Question[] = [
     },
     applicability: {
       en: "Applies to all data in scope. Tax and commercial rules may set longer periods for some order records and need separate review.",
-      ar: "ينطبق على جميع البيانات ضمن النطاق. وقد تفرض الأنظمة الضريبية والتجارية مدداً أطول لبعض سجلات الطلبات، وتحتاج إلى مراجعة مستقلة.",
+      ar: "ينطبق على جميع البيانات ضمن النطاق. وقد تفرض الأنظمة الضريبية والتجارية مددًا أطول لبعض سجلات الطلبات، وتحتاج إلى مراجعة مستقلة.",
     },
     verification: "verified",
     practice: {
@@ -380,7 +380,7 @@ export const QUESTIONS: Question[] = [
     verification: "verified",
     practice: {
       en: "Ask customers to confirm their details once a year at checkout.",
-      ar: "اطلبوا من العملاء تأكيد بياناتهم مرة سنوياً عند الشراء.",
+      ar: "اطلبوا من العملاء تأكيد بياناتهم مرة سنويًا عند الشراء.",
     },
     evidenceHint: { en: "Correction procedure or data quality checks", ar: "إجراء التصحيح أو فحوص جودة البيانات" },
   },
@@ -389,7 +389,7 @@ export const QUESTIONS: Question[] = [
     topic: "rights",
     question: {
       en: "Do you verify, log and answer individuals' requests within 30 days?",
-      ar: "هل تتحققون من هوية مقدم الطلب وتسجلون طلبات أصحاب البيانات وتستجيبون لها خلال 30 يوماً؟",
+      ar: "هل تتحققون من هوية مقدم الطلب وتسجلون طلبات أصحاب البيانات وتستجيبون لها خلال 30 يومًا؟",
     },
     why: {
       en: "The time limit is specific, so a late or lost request is easy to demonstrate.",
@@ -402,7 +402,7 @@ export const QUESTIONS: Question[] = [
     ],
     paraphrase: {
       en: "Requests are acted on without delay and within 30 days. One extension of up to 30 more days is possible in limited cases if the person is told in advance why. Identity is verified and every request is recorded, including oral ones.",
-      ar: "تُنفذ الطلبات دون تأخير وخلال مدة لا تتجاوز 30 يوماً، ويجوز تمديدها بما لا يزيد على 30 يوماً إضافية في حالات محددة مع إشعار صاحب الطلب مسبقاً بالأسباب. ويُتحقق من الهوية وتوثق جميع الطلبات بما فيها الشفهية.",
+      ar: "تُنفذ الطلبات دون تأخير وخلال مدة لا تتجاوز 30 يومًا، ويجوز تمديدها بما لا يزيد على 30 يومًا إضافية في حالات محددة مع إشعار صاحب الطلب مسبقًا بالأسباب. ويُتحقق من الهوية وتوثق جميع الطلبات بما فيها الشفهية.",
     },
     applicability: {
       en: "Applies to requests from customers, applicants and employees.",
@@ -411,7 +411,7 @@ export const QUESTIONS: Question[] = [
     verification: "verified",
     practice: {
       en: "Aim for 20 days internally so the legal limit is never the target.",
-      ar: "اعتمدوا هدفاً داخلياً مدته 20 يوماً حتى لا يصبح الحد النظامي هو الهدف.",
+      ar: "اعتمدوا هدفًا داخليًا مدته 20 يومًا حتى لا يصبح الحد النظامي هو الهدف.",
     },
     evidenceHint: { en: "Rights-request procedure and request log", ar: "إجراء طلبات الحقوق وسجل الطلبات" },
   },
@@ -434,7 +434,7 @@ export const QUESTIONS: Question[] = [
     ],
     paraphrase: {
       en: "Individuals may access their data, obtain it in a clear and readable format, and ask for correction or for destruction of data that is no longer needed, subject to the limits in the law. Parties who received the data are told about corrections and destruction.",
-      ar: "لصاحب البيانات الوصول إلى بياناته والحصول عليها بصيغة واضحة ومقروءة، وطلب تصحيحها أو إتلاف ما انتهت الحاجة إليه منها، ضمن الحدود المقررة نظاماً. وتُشعر الجهات التي أُفصح لها عن البيانات بالتصحيح والإتلاف.",
+      ar: "لصاحب البيانات الوصول إلى بياناته والحصول عليها بصيغة واضحة ومقروءة، وطلب تصحيحها أو إتلاف ما انتهت الحاجة إليه منها، ضمن الحدود المقررة نظامًا. وتُشعر الجهات التي أُفصح لها عن البيانات بالتصحيح والإتلاف.",
     },
     applicability: {
       en: "Applies to the store platform, the support desk, marketing tools and backups.",
@@ -443,7 +443,7 @@ export const QUESTIONS: Question[] = [
     verification: "verified",
     practice: {
       en: "Run one full request end to end each quarter with a test customer.",
-      ar: "نفذوا طلباً كاملاً كل ربع سنة باستخدام عميل تجريبي.",
+      ar: "نفذوا طلبًا كاملًا كل ربع سنة باستخدام عميل تجريبي.",
     },
     evidenceHint: { en: "Completed test request, system by system", ar: "طلب تجريبي مكتمل على مستوى كل نظام" },
   },
@@ -473,7 +473,7 @@ export const QUESTIONS: Question[] = [
     verification: "verified",
     practice: {
       en: "Use one standard privacy annex instead of negotiating each contract from scratch.",
-      ar: "استخدموا ملحق خصوصية موحداً بدلاً من التفاوض على كل عقد من البداية.",
+      ar: "استخدموا ملحق خصوصية موحدًا بدلًا من التفاوض على كل عقد من البداية.",
     },
     evidenceHint: { en: "Signed agreements or vendor review record", ar: "اتفاقيات موقعة أو سجل مراجعة الموردين" },
   },
@@ -482,11 +482,11 @@ export const QUESTIONS: Question[] = [
     topic: "processors",
     question: {
       en: "Do you periodically check that providers follow your instructions and the law?",
-      ar: "هل تتحققون دورياً من التزام مزودي الخدمة بتعليماتكم وبأحكام النظام؟",
+      ar: "هل تتحققون دوريًا من التزام مزودي الخدمة بتعليماتكم وبأحكام النظام؟",
     },
     why: {
       en: "A contract signed two years ago says little about what a provider does today.",
-      ar: "العقد الموقع قبل عامين لا يكشف كثيراً عن ممارسات المزود اليوم.",
+      ar: "العقد الموقع قبل عامين لا يكشف كثيرًا عن ممارسات المزود اليوم.",
     },
     refs: [
       { source: "pdpl", article: 8 },
@@ -494,7 +494,7 @@ export const QUESTIONS: Question[] = [
     ],
     paraphrase: {
       en: "Controllers assess processors' compliance periodically and may appoint an independent third party to do so on their behalf.",
-      ar: "تجري جهة التحكم تقويماً دورياً لالتزام جهات المعالجة، ولها أن تعيّن طرفاً ثالثاً مستقلاً للقيام بذلك نيابة عنها.",
+      ar: "تجري جهة التحكم تقويمًا دوريًا لالتزام جهات المعالجة، ولها أن تعيّن طرفًا ثالثًا مستقلًا للقيام بذلك نيابة عنها.",
     },
     applicability: {
       en: "Applies to the same providers as VEN-01. The regulation does not fix an interval.",
@@ -503,7 +503,7 @@ export const QUESTIONS: Question[] = [
     verification: "verified",
     practice: {
       en: "Review high-volume providers yearly and others every two years.",
-      ar: "راجعوا المزودين ذوي الحجم الكبير سنوياً وغيرهم كل سنتين.",
+      ar: "راجعوا المزودين ذوي الحجم الكبير سنويًا وغيرهم كل سنتين.",
     },
     evidenceHint: { en: "Vendor review record with dates and results", ar: "سجل مراجعة موردين بتواريخ ونتائج" },
   },
@@ -535,7 +535,7 @@ export const QUESTIONS: Question[] = [
     verification: "verified",
     practice: {
       en: "Ask each provider for hosting and support locations in writing.",
-      ar: "اطلبوا من كل مزود بياناً مكتوباً بمواقع الاستضافة والدعم.",
+      ar: "اطلبوا من كل مزود بيانًا مكتوبًا بمواقع الاستضافة والدعم.",
     },
     evidenceHint: { en: "Transfer register and risk assessment", ar: "سجل عمليات النقل وتقويم المخاطر" },
   },
@@ -595,7 +595,7 @@ export const QUESTIONS: Question[] = [
     verification: "verified",
     practice: {
       en: "Rehearse the first three hours of an incident once a year.",
-      ar: "تدربوا مرة سنوياً على الساعات الثلاث الأولى من الحادثة.",
+      ar: "تدربوا مرة سنويًا على الساعات الثلاث الأولى من الحادثة.",
     },
     evidenceHint: { en: "Incident procedure and exercise record", ar: "إجراء الحوادث وسجل التمارين" },
   },
@@ -604,7 +604,7 @@ export const QUESTIONS: Question[] = [
     topic: "security",
     question: {
       en: "Do you complete a written impact assessment before higher-risk processing starts?",
-      ar: "هل تعدّون تقويم أثر مكتوباً قبل بدء المعالجة ذات المخاطر الأعلى؟",
+      ar: "هل تعدّون تقويم أثر مكتوبًا قبل بدء المعالجة ذات المخاطر الأعلى؟",
     },
     why: {
       en: "It is far cheaper to change a design than to unwind a launched feature.",
@@ -616,7 +616,7 @@ export const QUESTIONS: Question[] = [
     ],
     paraphrase: {
       en: "A written impact assessment is required in listed cases, including sensitive data, linking datasets from different sources, continuous monitoring, new technologies, automated decisions, and services likely to cause serious harm to privacy.",
-      ar: "يلزم إعداد تقويم أثر مكتوب في حالات محددة، منها معالجة البيانات الحساسة، وربط مجموعات بيانات من مصادر مختلفة، والمراقبة المستمرة، والتقنيات الناشئة، والقرارات الآلية، والخدمات التي يحتمل أن تضر بالخصوصية ضرراً جسيماً.",
+      ar: "يلزم إعداد تقويم أثر مكتوب في حالات محددة، منها معالجة البيانات الحساسة، وربط مجموعات بيانات من مصادر مختلفة، والمراقبة المستمرة، والتقنيات الناشئة، والقرارات الآلية، والخدمات التي يحتمل أن تضر بالخصوصية ضررًا جسيمًا.",
     },
     applicability: {
       en: "Likely relevant. Namaa combines store, app and campaign data to recommend products.",

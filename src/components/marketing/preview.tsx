@@ -20,6 +20,7 @@ import {
   withConclusion,
   withShown,
 } from "./bench";
+import { warm } from "./warm";
 import "./bench.css";
 
 export type Sample = { question: Question; response: Response; docs: Evidence[]; findings: Finding[] };
@@ -122,7 +123,18 @@ export function Preview({ samples }: { samples: Sample[] }) {
       }
     };
     box.addEventListener("pointermove", move, { passive: true });
+    const cool = warm(() => {
+      // Only the drawing is copied. Copied radio buttons would take the choice away from the real ones.
+      const [outer, inner] = [box.cloneNode(false) as HTMLElement, el.cloneNode(false) as HTMLElement];
+      outer.style.margin = inner.style.margin = "0";
+      outer.setAttribute("data-live", "");
+      inner.style.height = `${el.offsetHeight}px`;
+      inner.append(el.querySelector(".bench-scene")!.cloneNode(true));
+      outer.append(inner);
+      return [outer];
+    });
     return () => {
+      cool();
       seen.disconnect();
       sized.disconnect();
       cancelAnimationFrame(raf);

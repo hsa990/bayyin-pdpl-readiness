@@ -50,7 +50,7 @@ export function createSeed(now: Date): AssessmentState {
       sections: [
         { heading: L("What we collect", "ما نجمعه"), body: L("Name, mobile number, delivery address, email, order history, and app activity when you are signed in.", "الاسم ورقم الجوال وعنوان التوصيل والبريد الإلكتروني وسجل الطلبات ونشاطكم في التطبيق عند تسجيل الدخول.") },
         { heading: L("Why we use it", "سبب استخدامها"), body: L("To deliver orders, handle returns, prevent fraud and, if you agree, send offers.", "لتوصيل الطلبات ومعالجة المرتجعات ومنع الاحتيال، وإرسال العروض عند موافقتكم.") },
-        { heading: L("How long we keep it", "مدة الاحتفاظ"), body: L("As long as your account is active, then according to our retention schedule. Data is destroyed securely after that.", "ما دام الحساب نشطاً، ثم وفق جدول الاحتفاظ لدينا، وتُتلف البيانات بعد ذلك بطريقة آمنة.") },
+        { heading: L("How long we keep it", "مدة الاحتفاظ"), body: L("As long as your account is active, then according to our retention schedule. Data is destroyed securely after that.", "ما دام الحساب نشطًا، ثم وفق جدول الاحتفاظ لدينا، وتُتلف البيانات بعد ذلك بطريقة آمنة.") },
         { heading: L("Your rights", "حقوقكم"), body: L("You can ask to see, copy, correct or delete your data from Account, then Privacy, or by contacting customer care.", "يمكنكم طلب الاطلاع على بياناتكم أو نسخها أو تصحيحها أو إتلافها من صفحة الحساب ثم الخصوصية، أو عبر خدمة العملاء.") },
       ],
     }),
@@ -78,7 +78,7 @@ export function createSeed(now: Date): AssessmentState {
       age: 12,
       sections: [
         { heading: L("Order records", "سجلات الطلبات"), body: L("Proposed period to be confirmed against tax and commercial record-keeping rules before approval.", "المدة المقترحة تُراجع مقابل الأنظمة الضريبية والتجارية قبل الاعتماد.") },
-        { heading: L("Support conversations", "محادثات الدعم"), body: L("Proposed: 12 months after the case closes, then destroyed.", "المقترح: 12 شهراً بعد إغلاق الحالة ثم الإتلاف.") },
+        { heading: L("Support conversations", "محادثات الدعم"), body: L("Proposed: 12 months after the case closes, then destroyed.", "المقترح: 12 شهرًا بعد إغلاق الحالة ثم الإتلاف.") },
         { heading: L("Backups", "النسخ الاحتياطية"), body: L("Not covered in this draft.", "غير مشمولة في هذه المسودة.") },
       ],
     }),
@@ -92,7 +92,7 @@ export function createSeed(now: Date): AssessmentState {
       age: 140,
       sections: [
         { heading: L("Receiving a request", "استقبال الطلب"), body: L("Log the request in the support desk and verify identity with a one-time code.", "يُسجل الطلب في نظام الدعم ويُتحقق من الهوية برمز لمرة واحدة.") },
-        { heading: L("Time to respond", "مدة الاستجابة"), body: L("Answer within 45 days of receiving the request.", "الرد خلال 45 يوماً من استلام الطلب.") },
+        { heading: L("Time to respond", "مدة الاستجابة"), body: L("Answer within 45 days of receiving the request.", "الرد خلال 45 يومًا من استلام الطلب.") },
         { heading: L("Corrections", "التصحيح"), body: L("Update the store platform, record the change and tell the courier if the address changed.", "تُحدّث البيانات في منصة المتجر ويوثق التعديل وتُشعر شركة التوصيل عند تغيّر العنوان.") },
       ],
     }),
@@ -118,15 +118,15 @@ export function createSeed(now: Date): AssessmentState {
       status: "accepted",
       age: 20,
       sections: [
-        { heading: L("First hour", "الساعة الأولى"), body: L("The IT Manager opens an incident record and notes when the company became aware.", "يفتح مدير تقنية المعلومات سجلاً للحادثة ويدوّن وقت علم الشركة بها.") },
-        { heading: L("Notifying the authority", "إشعار الجهة المختصة"), body: L("If harm is possible, the Operations Director submits the notification within 72 hours of awareness and sends missing details later with reasons.", "إذا احتمل وقوع ضرر، تقدم مديرة العمليات الإشعار خلال 72 ساعة من العلم، وتُستكمل التفاصيل الناقصة لاحقاً مع بيان الأسباب.") },
+        { heading: L("First hour", "الساعة الأولى"), body: L("The IT Manager opens an incident record and notes when the company became aware.", "يفتح مدير تقنية المعلومات سجلًا للحادثة ويدوّن وقت علم الشركة بها.") },
+        { heading: L("Notifying the authority", "إشعار الجهة المختصة"), body: L("If harm is possible, the Operations Director submits the notification within 72 hours of awareness and sends missing details later with reasons.", "إذا احتمل وقوع ضرر، تقدم مديرة العمليات الإشعار خلال 72 ساعة من العلم، وتُستكمل التفاصيل الناقصة لاحقًا مع بيان الأسباب.") },
         { heading: L("Telling customers", "إشعار العملاء"), body: L("Customer care sends a plain-language message with advice, without undue delay.", "ترسل خدمة العملاء رسالة بلغة واضحة تتضمن الإرشادات دون تأخير غير مبرر.") },
       ],
     }),
     doc({
       id: "EV-07",
       title: L("Loyalty consent log sample", "عينة من سجل موافقات برنامج الولاء"),
-      description: L("Extract of 25 invented entries.", "مقتطف من 25 سجلاً مختلقاً."),
+      description: L("Extract of 25 invented entries.", "مقتطف من 25 سجلًا مختلقًا."),
       owner: PEOPLE.marketing,
       version: "1.0",
       status: "accepted",
@@ -146,7 +146,7 @@ export function createSeed(now: Date): AssessmentState {
       age: 33,
       sections: [
         { heading: L("Message", "نص الرسالة"), body: L("Namaa: 20% off home goods this week. Shop now in the app.", "نماء: خصم 20% على المستلزمات المنزلية هذا الأسبوع. تسوقوا الآن عبر التطبيق.") },
-        { heading: L("Audience", "الجمهور"), body: L("All customers with an order in the past 24 months. No consent filter applied.", "جميع العملاء الذين طلبوا خلال آخر 24 شهراً، دون تصفية حسب الموافقة.") },
+        { heading: L("Audience", "الجمهور"), body: L("All customers with an order in the past 24 months. No consent filter applied.", "جميع العملاء الذين طلبوا خلال آخر 24 شهرًا، دون تصفية حسب الموافقة.") },
       ],
     }),
     doc({
@@ -158,7 +158,7 @@ export function createSeed(now: Date): AssessmentState {
       status: "accepted",
       age: 25,
       sections: [
-        { heading: L("Result", "النتيجة"), body: L("41 accounts reviewed. Three removed, two reduced to read-only. Multi-factor sign-in is on for all of them.", "روجع 41 حساباً، أُلغيت ثلاثة منها وقُصر اثنان على القراءة. والتحقق متعدد العوامل مفعّل للجميع.") },
+        { heading: L("Result", "النتيجة"), body: L("41 accounts reviewed. Three removed, two reduced to read-only. Multi-factor sign-in is on for all of them.", "روجع 41 حسابًا، أُلغيت ثلاثة منها وقُصر اثنان على القراءة. والتحقق متعدد العوامل مفعّل للجميع.") },
       ],
     }),
   ];
@@ -167,7 +167,7 @@ export function createSeed(now: Date): AssessmentState {
   const answers: Record<string, SeedAnswer> = {
     "GOV-01": {
       answer: "partial",
-      notes: L("The inventory exists but several columns are still blank.", "السجل موجود لكن عدداً من أعمدته ما زال فارغاً."),
+      notes: L("The inventory exists but several columns are still blank.", "السجل موجود لكن عددًا من أعمدته ما زال فارغًا."),
       evidenceIds: ["EV-02"],
       support: "partial",
       conclusion: "confirmed-gap",
@@ -212,7 +212,7 @@ export function createSeed(now: Date): AssessmentState {
     },
     "TRN-02": {
       answer: "partial",
-      notes: L("Checkout links to the notice. Forms do not mark optional fields.", "تتضمن صفحة الشراء رابطاً للإشعار، لكن النماذج لا تبيّن الحقول الاختيارية."),
+      notes: L("Checkout links to the notice. Forms do not mark optional fields.", "تتضمن صفحة الشراء رابطًا للإشعار، لكن النماذج لا تبيّن الحقول الاختيارية."),
       evidenceIds: ["EV-01"],
       support: "partial",
     },
@@ -238,7 +238,7 @@ export function createSeed(now: Date): AssessmentState {
       evidenceIds: ["EV-04"],
       support: "does-not-support",
       conclusion: "confirmed-gap",
-      reviewNote: L("The procedure allows 45 days. The regulation sets 30.", "يسمح الإجراء بـ 45 يوماً، بينما حددت اللائحة 30 يوماً."),
+      reviewNote: L("The procedure allows 45 days. The regulation sets 30.", "يسمح الإجراء بـ 45 يومًا، بينما حددت اللائحة 30 يومًا."),
     },
     "RGT-02": {
       answer: "unknown",
@@ -252,7 +252,7 @@ export function createSeed(now: Date): AssessmentState {
       evidenceIds: ["EV-05"],
       support: "partial",
       conclusion: "confirmed-gap",
-      reviewNote: L("The courier agreement has no breach notification term and does not name subcontractors.", "لا يتضمن عقد التوصيل بنداً للإشعار عن التسرب ولا يسمي المتعاقدين من الباطن."),
+      reviewNote: L("The courier agreement has no breach notification term and does not name subcontractors.", "لا يتضمن عقد التوصيل بندًا للإشعار عن التسرب ولا يسمي المتعاقدين من الباطن."),
     },
     "VEN-02": { answer: "no", notes: L("Reviewed only when contracts are renewed.", "تتم المراجعة عند تجديد العقود فقط.") },
     "TRF-01": {
@@ -310,20 +310,20 @@ export function createSeed(now: Date): AssessmentState {
     finding({
       id: "F-01", questionId: "RGT-01", type: "confirmed-gap", priority: "high", status: "in-progress", owner: PEOPLE.cx,
       title: L("Rights procedure allows more time than the regulation", "إجراء الحقوق يتيح مدة أطول مما حددته اللائحة"),
-      observation: L("The written procedure sets a 45-day target for answering requests. The Implementing Regulation sets 30 days, with one possible extension.", "يحدد الإجراء المكتوب 45 يوماً للرد على الطلبات، في حين حددت اللائحة التنفيذية 30 يوماً مع إمكانية تمديد واحد."),
+      observation: L("The written procedure sets a 45-day target for answering requests. The Implementing Regulation sets 30 days, with one possible extension.", "يحدد الإجراء المكتوب 45 يومًا للرد على الطلبات، في حين حددت اللائحة التنفيذية 30 يومًا مع إمكانية تمديد واحد."),
       evidenceIds: ["EV-04"], evidenceNote: L("Procedure v1.0, Time to respond.", "الإجراء الإصدار 1.0، قسم مدة الاستجابة."),
-      impact: L("Staff following the procedure correctly could still answer late.", "قد يتأخر الرد نظاماً حتى مع التزام الموظفين بالإجراء."),
+      impact: L("Staff following the procedure correctly could still answer late.", "قد يتأخر الرد نظامًا حتى مع التزام الموظفين بالإجراء."),
       rationale: L("The limit is explicit and every request is affected.", "المدة صريحة ويتأثر بها كل طلب."),
-      recommendation: L("Change the limit to 30 days, set a 20-day internal target and add the extension notice.", "تعديل المدة إلى 30 يوماً، واعتماد هدف داخلي مدته 20 يوماً، وإضافة إشعار التمديد."),
+      recommendation: L("Change the limit to 30 days, set a 20-day internal target and add the extension notice.", "تعديل المدة إلى 30 يومًا، واعتماد هدف داخلي مدته 20 يومًا، وإضافة إشعار التمديد."),
     }, 8),
     finding({
       id: "F-02", questionId: "LAW-03", type: "confirmed-gap", priority: "high", status: "open", owner: PEOPLE.marketing,
       title: L("Promotional SMS sent without a consent check or opt-out", "رسائل ترويجية دون تحقق من الموافقة أو وسيلة إيقاف"),
-      observation: L("The last campaign went to all customers from the past 24 months. The message did not say how to stop receiving offers.", "أُرسلت الحملة الأخيرة إلى جميع عملاء آخر 24 شهراً، ولم توضح الرسالة كيفية إيقاف العروض."),
+      observation: L("The last campaign went to all customers from the past 24 months. The message did not say how to stop receiving offers.", "أُرسلت الحملة الأخيرة إلى جميع عملاء آخر 24 شهرًا، ولم توضح الرسالة كيفية إيقاف العروض."),
       evidenceIds: ["EV-08"], evidenceNote: L("Campaign template and audience definition.", "قالب الحملة وتعريف الجمهور المستهدف."),
       impact: L("Customers receive messages they did not agree to and cannot stop.", "يتلقى العملاء رسائل لم يوافقوا عليها ولا يمكنهم إيقافها."),
       rationale: L("Large audience, repeated use and direct effect on individuals.", "جمهور واسع واستخدام متكرر وأثر مباشر على الأفراد."),
-      recommendation: L("Pause SMS campaigns until a consent filter and a free opt-out are in place.", "إيقاف حملات الرسائل مؤقتاً حتى تتوافر التصفية حسب الموافقة ووسيلة إيقاف مجانية."),
+      recommendation: L("Pause SMS campaigns until a consent filter and a free opt-out are in place.", "إيقاف حملات الرسائل مؤقتًا حتى تتوافر التصفية حسب الموافقة ووسيلة إيقاف مجانية."),
     }, 8),
     finding({
       id: "F-03", questionId: "VEN-01", type: "confirmed-gap", priority: "high", status: "in-progress", owner: PEOPLE.legal,
@@ -358,7 +358,7 @@ export function createSeed(now: Date): AssessmentState {
       observation: L("Retention periods and transfer details are blank for most of the 14 activities listed.", "مدد الاحتفاظ وتفاصيل النقل فارغة في معظم الأنشطة الأربعة عشر المدرجة."),
       evidenceIds: ["EV-02"], evidenceNote: L("Inventory v0.9.", "السجل الإصدار 0.9."),
       impact: L("Other obligations, such as notices and transfers, cannot be checked reliably.", "لا يمكن التحقق بشكل موثوق من التزامات أخرى كالإشعارات والنقل."),
-      rationale: L("The record exists and can be completed quickly.", "السجل موجود ويمكن استكماله سريعاً."),
+      rationale: L("The record exists and can be completed quickly.", "السجل موجود ويمكن استكماله سريعًا."),
       recommendation: L("Complete the blank columns with each department owner.", "استكمال الأعمدة الفارغة مع مسؤولي الإدارات."),
     }, 6),
     finding({
@@ -367,7 +367,7 @@ export function createSeed(now: Date): AssessmentState {
       observation: L("Staff could not say whether deletion requests reach backups and the email platform.", "لم يتمكن الموظفون من تأكيد ما إذا كانت طلبات الإتلاف تشمل النسخ الاحتياطية ومنصة البريد."),
       evidenceIds: [], evidenceNote: L("None. A demonstration has been requested.", "لا يوجد. طُلب إجراء عرض عملي."),
       impact: L("A customer could be told their data is gone while copies remain.", "قد يُبلّغ العميل بإتلاف بياناته مع بقاء نسخ منها."),
-      rationale: L("Few requests so far, but the answer affects every one of them.", "عدد الطلبات قليل حتى الآن، لكن الإجابة تؤثر فيها جميعاً."),
+      rationale: L("Few requests so far, but the answer affects every one of them.", "عدد الطلبات قليل حتى الآن، لكن الإجابة تؤثر فيها جميعًا."),
       recommendation: L("Run one test deletion and record the result for each system.", "تنفيذ عملية إتلاف تجريبية وتوثيق نتيجتها لكل نظام."),
     }, 5),
     finding({
@@ -376,7 +376,7 @@ export function createSeed(now: Date): AssessmentState {
       observation: L("The organization believes an officer is not required but has not recorded why.", "ترى المنشأة أن تعيين مسؤول حماية غير لازم، لكنها لم توثق الأسباب."),
       evidenceIds: [], evidenceNote: L("None provided.", "لم يُقدَّم."),
       impact: L("The decision cannot be explained or revisited as the app grows.", "لا يمكن شرح القرار أو مراجعته مع توسع التطبيق."),
-      rationale: L("A short memo would resolve it, and a privacy lead is already in place.", "تكفي مذكرة قصيرة لمعالجته، ويوجد مسؤول عن الخصوصية حالياً."),
+      rationale: L("A short memo would resolve it, and a privacy lead is already in place.", "تكفي مذكرة قصيرة لمعالجته، ويوجد مسؤول عن الخصوصية حاليًا."),
       recommendation: L("Write a one-page analysis against the three cases in Article 32.", "إعداد تحليل من صفحة واحدة وفق الحالات الثلاث في المادة (32)."),
     }, 5),
     finding({
@@ -393,7 +393,7 @@ export function createSeed(now: Date): AssessmentState {
       title: L("Health data controls recorded as not applicable", "ضوابط البيانات الصحية مسجلة على أنها غير منطبقة"),
       observation: L("No processing of health data was found in the inventory or described by the organization.", "لم يتبين من السجل أو من إفادة المنشأة وجود معالجة لبيانات صحية."),
       evidenceIds: ["EV-02"], evidenceNote: L("Inventory v0.9.", "السجل الإصدار 0.9."),
-      impact: L("None at present.", "لا يوجد حالياً."),
+      impact: L("None at present.", "لا يوجد حاليًا."),
       rationale: L("Kept on file so the decision can be revisited.", "محفوظة لتسهيل مراجعة القرار."),
       recommendation: L("Reassess before adding health or pharmacy products.", "إعادة التقييم قبل إضافة منتجات صحية أو صيدلانية."),
     }, 6),
@@ -406,7 +406,7 @@ export function createSeed(now: Date): AssessmentState {
   const actions: Action[] = [
     action({ id: "A-01", findingId: "F-02", owner: PEOPLE.marketing, priority: "high", status: "todo", title: L("Add a free opt-out to every SMS template", "إضافة وسيلة إيقاف مجانية إلى جميع قوالب الرسائل") }, -6),
     action({ id: "A-02", findingId: "F-02", owner: PEOPLE.marketing, priority: "high", status: "doing", title: L("Filter campaign audiences by recorded consent", "تصفية جمهور الحملات حسب الموافقات المسجلة") }, 9),
-    action({ id: "A-03", findingId: "F-01", owner: PEOPLE.cx, priority: "high", status: "review", title: L("Change the response limit to 30 days", "تعديل مدة الاستجابة إلى 30 يوماً"), closureNote: L("Procedure v1.1 drafted with a 30-day limit and an extension notice.", "أُعدت مسودة الإصدار 1.1 بمدة 30 يوماً وإشعار التمديد.") }, 4),
+    action({ id: "A-03", findingId: "F-01", owner: PEOPLE.cx, priority: "high", status: "review", title: L("Change the response limit to 30 days", "تعديل مدة الاستجابة إلى 30 يومًا"), closureNote: L("Procedure v1.1 drafted with a 30-day limit and an extension notice.", "أُعدت مسودة الإصدار 1.1 بمدة 30 يومًا وإشعار التمديد.") }, 4),
     action({ id: "A-04", findingId: "F-03", owner: PEOPLE.legal, priority: "high", status: "doing", title: L("Agree a privacy annex with the courier", "الاتفاق على ملحق خصوصية مع شركة التوصيل") }, 21),
     action({ id: "A-05", findingId: "F-04", owner: PEOPLE.it, priority: "high", status: "todo", title: L("Get written hosting locations from the email platform", "الحصول على بيان مكتوب بمواقع استضافة منصة البريد") }, 5),
     action({ id: "A-06", findingId: "F-05", owner: PEOPLE.ops, priority: "medium", status: "todo", title: L("Provide the approved retention schedule", "تقديم جدول الاحتفاظ المعتمد") }, -2),
