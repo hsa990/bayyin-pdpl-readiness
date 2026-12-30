@@ -46,11 +46,8 @@
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-@property --copy {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 512px;
-}
+/* Copy beside the picture. The opposite of TALL in film/world.ts. */
+@custom-variant wide (@media (min-width: 1024px) and (aspect-ratio > 3/2));
 
 @layer base {
   html {
@@ -102,6 +99,31 @@
   :root {
     /* The hall and the reading sections share one left edge on every screen width. */
     --gutter: max(5rem, calc((100vw - 82rem) / 2));
+    --edge: 1.5rem;
+  }
+  @media (min-width: 40rem) {
+    :root {
+      --edge: 2.5rem;
+    }
+  }
+  @media (min-width: 80rem) {
+    :root {
+      --edge: var(--gutter);
+    }
+  }
+  /* The landing header scrolls away, so nothing covers the place a link jumps to. */
+  html:has([data-landing]) {
+    scroll-padding-top: 0;
+  }
+  /* Scrolling past either end shows what is behind the page. */
+  @media screen {
+    html:has([data-landing]) {
+      background: var(--color-ink);
+      color-scheme: dark;
+    }
+  }
+  html[data-scroll-behavior="smooth"] {
+    scroll-behavior: smooth;
   }
   /* On large screens the landing page grows as a whole, instead of leaving half the hall behind a margin. */
   @media (min-width: 96rem) {
@@ -134,38 +156,6 @@
   html[lang="ar"] .heading {
     letter-spacing: 0;
     line-height: 1.5;
-  }
-  /* Keeps the copy dark whatever is happening behind it. In rem, because the copy is as well. */
-  .film-scrim {
-    --copy: 25rem;
-    transition: --copy 500ms var(--ease-out);
-    background: linear-gradient(to right, rgb(14 26 31 / 0.94) 0, rgb(14 26 31 / 0.92) calc(var(--gutter) + var(--copy) * 0.62), rgb(14 26 31 / 0.8) calc(var(--gutter) + var(--copy) * 0.88), rgb(14 26 31 / 0.36) calc(var(--gutter) + var(--copy) * 1.06), rgb(14 26 31 / 0.1) calc(var(--gutter) + var(--copy) * 1.28), transparent calc(var(--gutter) + var(--copy) * 1.5));
-  }
-  .film-scrim[data-step="0"] {
-    --copy: 35rem;
-  }
-  /* The one view where sunlit wall and floor run right behind the words. */
-  .film-scrim[data-step="2"] {
-    --copy: 31rem;
-  }
-  [dir="rtl"] .film-scrim {
-    transform: scaleX(-1);
-  }
-  /* Lens shift for the still, matching the camera in film/world.ts. */
-  .film-still > svg {
-    transform: translate(var(--shift, 0%), var(--drop, 0%));
-  }
-  @media (min-width: 64rem) {
-    .film-still { --shift: 12%; }
-    .film-still[data-step="0"] { --shift: 2%; }
-    .film-still[data-step="2"] { --shift: 20%; }
-    .film-still[data-step="3"] { --shift: 18%; }
-    .film-still[data-step="4"] { --shift: 16%; --drop: 18%; }
-    [dir="rtl"] .film-still { --shift: -12%; }
-    [dir="rtl"] .film-still[data-step="0"] { --shift: -2%; }
-    [dir="rtl"] .film-still[data-step="2"] { --shift: -20%; }
-    [dir="rtl"] .film-still[data-step="3"] { --shift: -18%; }
-    [dir="rtl"] .film-still[data-step="4"] { --shift: -16%; }
   }
   .field {
     width: 100%;

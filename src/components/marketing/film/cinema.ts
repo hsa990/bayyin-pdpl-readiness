@@ -6,13 +6,13 @@ const target = () => new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuf
 const make = (fragmentShader: string, uniforms: Record<string, { value: unknown }>) =>
   new ShaderMaterial({ vertexShader: quadVertex, fragmentShader, uniforms, depthTest: false, depthWrite: false });
 
-/** Bloom at three sizes, vignette, highlight shoulder and still grain, in one pass over the HDR frame. */
+/** Bloom at three sizes, highlight shoulder and still grain, in one pass over the HDR frame. */
 export class Cinema extends Pass {
   private levels = [4, 8, 16].map((k) => ({ k, a: target(), b: target() }));
   private down = make(downFragment, { tex: { value: null }, texel: { value: new Vector2() }, cut: { value: 0.85 } });
   private blur = make(blurFragment, { tex: { value: null }, texel: { value: new Vector2() } });
   readonly grade = make(gradeFragment, {
-    tex: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, bloom: { value: 0.3 }, vignette: { value: 0.28 },
+    tex: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, bloom: { value: 0.3 },
   });
   private quad = new FullScreenQuad(this.down);
 

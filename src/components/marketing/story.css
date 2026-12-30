@@ -1,0 +1,258 @@
+@layer components {
+  .story { position: relative; background: var(--color-ink); color: var(--color-paper); }
+
+  /* Words. Arabic letters join, so they are never tracked, and they need more height. */
+  .story-hero, .story-title { font-family: var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
+  .story-hero { font-size: 2.375rem; font-weight: 300; line-height: 1.08; }
+  .story-title { max-width: 11em; font-size: 1.875rem; font-weight: 400; line-height: 1.15; }
+  html[lang="ar"] :is(.story-hero, .story-title) { letter-spacing: 0; }
+  html[lang="ar"] .story-hero { line-height: 1.35; }
+  html[lang="ar"] .story-title { line-height: 1.4; }
+  .lead { font-size: 1.125rem; line-height: 1.5; color: var(--color-fog); }
+  html[lang="ar"] .lead { line-height: 1.7; }
+  .small, .story-note { font-size: 0.875rem; line-height: 1.55; color: var(--color-fog); }
+  html[lang="ar"] :is(.small, .story-note) { line-height: 1.75; }
+  .small { margin-top: 0.75rem; }
+
+  .button {
+    display: inline-flex; align-items: center; min-height: 3.25rem; padding-inline: 1.375rem;
+    border-radius: var(--radius-md); background: var(--color-mint); color: var(--color-ink);
+    font-size: 1.0625rem; font-weight: 500; transition: background-color 150ms;
+  }
+  .button:hover { background: var(--color-white); }
+  .text-link {
+    display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 1.0625rem;
+    text-decoration: underline; text-decoration-color: var(--color-fog); text-underline-offset: 0.4em; transition: text-decoration-color 150ms;
+  }
+  .text-link:hover { text-decoration-color: var(--color-mint); }
+  /* Breaking the line around joined letters holds the page up for a tenth of a second. Set lower, it stays clear of them. */
+  html[lang="ar"] .text-link { text-decoration-skip-ink: none; text-underline-offset: 0.5em; }
+
+  .panel-copy { max-width: 29rem; }
+  .panel-rest { margin-top: 0.75rem; }
+  .story-question { margin-top: 0.5rem; line-height: 1.4; }
+  html[lang="ar"] .story-question { line-height: 1.6; }
+  .story-maker { margin-top: 0.75rem; text-wrap: wrap; }
+  .story-note { display: none; }
+  .story-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin-top: 1.25rem; }
+  .story-key { margin-block: 0.75rem 0.25rem; font-size: 1.0625rem; }
+  .story-key li { display: flex; align-items: center; gap: 0.875rem; }
+  .choice {
+    appearance: none; height: 3rem; padding-inline: 0.625rem 2rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23b4c2c4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-size: 1rem; background-position: right 0.625rem center;
+  }
+  [dir="rtl"] .choice { background-position-x: 0.625rem; }
+  @media (min-width: 48rem) {
+    .choice { padding-inline: 0.875rem 2.5rem; background-position-x: right 0.875rem; }
+    [dir="rtl"] .choice { background-position-x: 0.875rem; }
+  }
+  @media (forced-colors: active) {
+    .choice { appearance: auto; background-image: none; }
+  }
+
+  .panel { --hold: var(--long); position: relative; }
+  .panel-place { position: absolute; top: 0; }
+  @media (max-width: 767px) {
+    .panel { --hold: var(--short); }
+  }
+
+  /* Not pinned: normal content, each part with its own still. */
+  .scene-track { display: none; }
+  .panel-box { display: grid; gap: 2rem; padding: 3rem var(--edge); }
+  .panel[data-pose="0"] .panel-box { padding-top: 7rem; }
+  .flow-still { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: 50% 0; border-radius: var(--radius-sm); }
+  @media (min-width: 48rem) {
+    .panel-box { grid-template-columns: minmax(0, 29rem) minmax(0, 1fr); align-items: center; gap: 4rem; }
+  }
+}
+
+/* Wide: copy beside the picture. The query is the opposite of TALL in film/world.ts. */
+@media (min-width: 1024px) and (aspect-ratio > 3/2) {
+  @layer components {
+    .story-hero { font-size: clamp(3rem, 4.7vw, 4.5rem); }
+    .story-title { font-size: 2.75rem; }
+    .lead { font-size: 1.3125rem; }
+    .panel-rest { margin-top: 1.375rem; }
+    .story-question { margin-top: 1.125rem; font-size: 1.0625rem; }
+    .story-maker { margin-top: 1.25rem; }
+    .story-note { display: block; margin-top: 1.75rem; }
+    .story-actions { gap: 0.75rem 1.75rem; margin-top: 1.75rem; }
+    .story-key { margin-block: 1.5rem 0.75rem; }
+    .story-key li { padding-block: 0.1875rem; }
+  }
+}
+@media (min-width: 1024px) and (aspect-ratio > 3/2) and (max-height: 779px) {
+  @layer components {
+    .story-hero { font-size: 3rem; }
+    .story-title { font-size: 2.25rem; }
+    .lead { font-size: 1.125rem; }
+    .panel-rest { margin-top: 1rem; }
+    .story-question { margin-top: 0.75rem; }
+    .story-maker { margin-top: 0.75rem; }
+    .story-note { margin-top: 1rem; }
+    .story-actions { margin-top: 1.25rem; }
+  }
+}
+
+/* Both hero links share one row on a phone. */
+@media (max-width: 767px) {
+  @layer components {
+    .story-actions { gap: 0.25rem 1rem; }
+    .story-actions > * { font-size: 1rem; }
+    .story-actions .button { padding-inline: 1.25rem; }
+  }
+}
+@media (max-width: 379px) {
+  @layer components {
+    .story-actions { column-gap: 0.75rem; }
+    .story-actions > * { font-size: 0.9375rem; }
+    .story-actions .button { padding-inline: 0.875rem; }
+  }
+}
+/* Short phones: tighter type, so the words stay below the picture. */
+@media (max-width: 767px) and (max-height: 719px) {
+  @layer components {
+    .story-hero { font-size: 2.125rem; }
+    .story-title { font-size: 1.5rem; }
+    .lead { font-size: 1.0625rem; }
+    .panel-rest { margin-top: 0.5rem; }
+    .story-question { margin-top: 0.25rem; font-size: 0.875rem; }
+    .story-maker { margin-top: 0.5rem; font-size: 0.875rem; }
+    .panel-rest .choice { height: 2.75rem; }
+    .story-actions { margin-top: 0.875rem; }
+    .story-key { margin-block: 0.5rem 0; font-size: 0.9375rem; line-height: 1.5; }
+    .small { margin-top: 0.5rem; }
+  }
+}
+
+/* Pinned: one hall behind all panels. The query is repeated in story.tsx. */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 600px) {
+  @layer components {
+    /*
+     * Stacked, the words of one part follow those of the last like normal text, so there is always something to read.
+     * A box is only as high as its words. It sticks to the bottom of the screen for the length of --still.
+     */
+    .panel { --still: calc((var(--hold) - 80) * 1svh); display: flex; flex-direction: column; pointer-events: none; }
+    .panel::before { content: ""; flex: 1 0 var(--still); }
+    .panel[data-pose="0"] { min-height: calc(100svh + var(--still)); }
+    /* The camera arrives a little after the words. See EARLY in use-stage.ts. */
+    .panel-place { top: auto; bottom: calc(var(--still) - 9svh); height: 100svh; }
+    .panel[data-pose="0"] .panel-place { inset-block: 0 auto; }
+    .panel[data-pose] .panel-box { position: sticky; bottom: 0; display: block; padding: 2.5rem var(--edge) 1.5rem; }
+    .panel[data-pose="3"] .panel-box { padding-bottom: 16svh; }
+    .panel[data-pose="4"] .panel-box { padding-bottom: 7svh; }
+    .panel-copy { pointer-events: auto; }
+    .flow-still { display: none; }
+
+    /* The large viewport, so a phone's address bar never resizes the picture. */
+    .scene-track { display: block; position: absolute; inset: 0; }
+    .scene { position: sticky; top: 0; height: 100lvh; overflow: hidden; }
+    .scene-picture, .scene-stills, .scene-stills > div, .scene-still, .scene-film, .scene-shade { position: absolute; inset: 0; }
+    .scene-still img { width: 100%; height: 100%; object-fit: cover; object-position: var(--tall) 50%; }
+    .scene-still { transition: opacity 300ms linear; }
+    .scene-still[data-off] { opacity: 0; }
+    html[data-motion="pause"] .scene-still { transition: none; }
+    .scene[data-phase="ink"] .scene-stills { opacity: 0; transition: opacity 200ms linear; }
+    .scene-film { opacity: 0; }
+    .scene:is([data-phase="match"], [data-phase="rise"]) .scene-film { opacity: 1; transition: opacity 250ms linear; }
+    .scene[data-phase="film"] .scene-film { opacity: 1; }
+
+    /* One still layer keeps the words readable. It never changes, so nothing repaints and still and film match. */
+    .scene-shade {
+      pointer-events: none;
+      background:
+        linear-gradient(to bottom, transparent calc(100% - 5svh), var(--color-ink)),
+        linear-gradient(to bottom, transparent 30svh, rgb(14 26 31 / 0.9) 44svh, rgb(14 26 31 / 0.94) 50svh);
+    }
+    .scene-switch { position: absolute; z-index: 2; inset-inline-end: var(--edge); top: 5.5rem; }
+    .scene-label { display: none; }
+  }
+}
+/* The question needs every line that a short phone has. */
+@media screen and (max-width: 767px) and (min-height: 600px) and (max-height: 719px) {
+  @layer components {
+    .panel[data-pose="1"] .panel-box { padding-bottom: 1rem; }
+  }
+}
+/* On taller phones there is a dark band between the picture and the words. */
+@media (min-height: 720px) {
+  @layer components {
+    .scene .scene-switch { top: 42svh; }
+  }
+}
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 600px) and (min-width: 768px) and ((max-width: 1023px) or (max-aspect-ratio: 3/2)) {
+  @layer components {
+    /* Stacked on a wider screen: heading at the start, the rest beside it. */
+    .panel-copy { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 3rem; }
+    .panel-rest { margin-top: 0; }
+    .panel[data-pose] .panel-box { padding-block: 0.75rem 3rem; }
+    .panel[data-pose="3"] .panel-box { padding-bottom: 16svh; }
+    .panel[data-pose="4"] .panel-box { padding-bottom: 7svh; }
+    .scene .scene-switch { top: 46svh; }
+    /* The page from above is larger here and reaches further down. */
+    .scene-shade {
+      background:
+        linear-gradient(to bottom, transparent calc(100% - 5svh), var(--color-ink)),
+        linear-gradient(to bottom, transparent 40svh, rgb(14 26 31 / 0.9) 54svh, rgb(14 26 31 / 0.94) 58svh);
+    }
+    .story-hero { font-size: 3rem; }
+    .story-title { font-size: 2.25rem; }
+  }
+}
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 600px) and (min-width: 1024px) and (aspect-ratio > 3/2) {
+  @layer components {
+    .panel { display: block; height: calc(var(--hold) * 1svh); }
+    .panel::before { content: none; }
+    .panel[data-pose="0"] { min-height: 0; }
+    .panel .panel-place { inset-block: 0 auto; height: 0; }
+    /* The last one lasts as long as the picture, which a hidden address bar makes taller. */
+    .panel[data-pose="4"] { height: 100lvh; }
+    .panel[data-pose] .panel-box {
+      top: 0; bottom: auto; height: 100svh; padding-block: 4rem 0;
+      display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 0;
+    }
+    .scene-still img { object-position: var(--wide) 50%; }
+    .scene-shade {
+      --copy: calc(var(--edge) + 29rem);
+      --side: to right;
+      background:
+        linear-gradient(to bottom, transparent calc(100% - 5svh), var(--color-ink)),
+        linear-gradient(var(--side), rgb(14 26 31 / 0.9) calc(var(--copy) * 0.8), rgb(14 26 31 / 0.84) var(--copy), rgb(14 26 31 / 0.3) calc(var(--copy) + 7rem), transparent calc(var(--copy) + 14rem));
+    }
+    [dir="rtl"] .scene-shade { --side: to left; }
+    .scene .scene-switch { top: auto; bottom: 1.5rem; inset-inline-end: 1.5rem; }
+    /* Wide and low, so from above it stays under the last line instead of hiding it. */
+    .scene-label {
+      display: block; position: absolute; bottom: 1.5rem; inset-inline-end: 5.25rem; max-width: min(44rem, calc(100% - var(--edge) - 36rem)); padding: 0.5rem 1rem;
+      border-radius: var(--radius-md); background: var(--color-ink); color: var(--color-fog); pointer-events: none;
+    }
+  }
+}
+
+@media print {
+  .story .panel-box { display: block; padding-block: 0 1.5rem; }
+  .story .panel[data-pose="0"] .panel-box { padding-top: 6rem; }
+  .story .flow-still { display: none; }
+  .story .panel-copy { opacity: 1 !important; mask-image: none !important; max-width: 38rem; }
+}
+
+/* After the hall: plain type on the same ground. */
+@layer components {
+  .workflow { display: grid; gap: 1.25rem; margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--color-fog); }
+  .workflow h3 { font-family: var(--font-display); font-size: 1.3125rem; line-height: 1.4; }
+  .workflow p { max-width: 38rem; margin-top: 0.125rem; font-size: 1.0625rem; color: var(--color-fog); }
+  .about { display: grid; gap: 1.5rem; }
+  @media (min-width: 48rem) {
+    .workflow li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 3rem; }
+    .workflow p { margin-top: 0; }
+  }
+}
+@media (min-width: 1024px) and (aspect-ratio > 3/2) {
+  @layer components {
+    .workflow { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2.5rem; margin-top: 3.5rem; padding-top: 1.75rem; }
+    .workflow li { display: block; }
+    .workflow p { margin-top: 0.75rem; }
+    .about { grid-template-columns: minmax(0, 29rem) minmax(0, 1fr); column-gap: 4rem; }
+  }
+}

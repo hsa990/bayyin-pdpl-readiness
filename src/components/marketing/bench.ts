@@ -1,9 +1,6 @@
 import { SUPPORT, type Conclusion, type Response } from "@/domain/schema";
 import { allowedConclusions, deriveStatus } from "@/domain/status";
-import { traceOf } from "@/domain/trace";
-
-/** The centres of the three plates, as fractions of the beam's path. The grid in bench.css uses the same numbers. */
-export const PLATES = [0.18, 0.5, 0.82] as const;
+import type { Dictionary } from "@/i18n";
 
 /** "Not applicable" is left out because it needs a written reason. */
 export const TRIAL_ANSWERS = ["yes", "partial", "no", "unknown"] as const;
@@ -14,17 +11,21 @@ export const SHOWN = ["none", ...SUPPORT] as const;
 export type Shown = (typeof SHOWN)[number];
 export const shownOf = (r: Response): Shown => (r.evidenceIds.length ? r.support : "none");
 
-/** The plate that stops the light, or null when it passes all three. */
-export function stopOf(r: Response): 0 | 1 | 2 | null {
-  const trace = traceOf(r);
-  if (trace.answer !== "full") return 0;
-  if (trace.evidence !== "full") return 1;
-  return deriveStatus(r) === "supported" ? null : 2;
-}
+export type Reason = keyof Dictionary["landing"]["tryReasons"];
 
-export function reachOf(r: Response) {
-  const stop = stopOf(r);
-  return stop === null ? 1 : PLATES[stop];
+/** What decided the status, in the order of deriveStatus. Where the document explains the reviewer's gap, the document is named. */
+export function reasonOf(r: Response): Reason {
+  const shown = shownOf(r);
+  if (r.conclusion === "confirmed-gap") return r.answer === "yes" && shown === "does-not-support" ? shown : "gap";
+  if (r.conclusion === "needs-clarification") return "clarify";
+  const claims = r.answer === "yes" || r.answer === "partial";
+  if (claims && shown === "none") return shown;
+  if (r.conclusion === "missing-evidence" && r.answer !== "unknown") return "missing";
+  if (r.answer !== "yes") return "answer";
+  if (shown !== "supports") return shown;
+  const status = deriveStatus(r);
+  if (status === "supported") return "through";
+  return status === "legal-unverified" ? "unverified" : "review";
 }
 
 /** A conclusion that the rest of the record no longer allows goes back to "not concluded". */

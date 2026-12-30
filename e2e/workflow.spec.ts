@@ -20,7 +20,7 @@ test("a visitor can complete the assessment workflow end to end", async ({ page 
 
   // Open the demo from the landing page.
   await page.goto("/en");
-  await page.getByRole("link", { name: "Explore the live demo" }).click();
+  await page.getByRole("link", { name: "Explore the live demo" }).first().click();
   await expect(page).toHaveURL(/\/en\/demo$/);
   await expect(page.getByText("8 open findings, 2 overdue actions")).toBeVisible();
 

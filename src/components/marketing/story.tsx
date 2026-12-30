@@ -1,214 +1,159 @@
 "use client";
 
 import { useMotionValue } from "motion/react";
-import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { QUESTIONS } from "@/domain/questions";
+import type { Response } from "@/domain/schema";
 import { useLang } from "@/i18n/provider";
-import { cn } from "@/lib/cn";
-import { HallStill } from "./film/still";
-import { LAST_STAGE, markOf, type Mark, type SlabRecord } from "./film/world";
+import { CASE, isFlagged, markOf, POSE, stillFor, type Mark, type SlabRecord, type Trial } from "./film/world";
 import { useMedia } from "./motion";
+import { QuestionPanel } from "./question-panel";
+import { FlowStill, Scene } from "./scene";
+import { useKeepPlace } from "./use-place";
+import { useSmoothJumps } from "./use-smooth-jumps";
 import { useStage } from "./use-stage";
+import "./story.css";
 
-const StageGl = dynamic(() => import("./film/stage-gl"), { ssr: false });
+/** The same condition as in story.css. Where it does not hold, every panel is normal content with its own still. */
+const PINNED = "(scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 600px)";
 
-/** Cheap checks first. Small or data-saving devices keep the still, which carries the same information. */
-function canRender3d() {
-  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-  if (nav.connection?.saveData || (nav.deviceMemory ?? 8) < 3 || (nav.hardwareConcurrency ?? 8) < 4) return false;
-  try {
-    const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
-    if (!gl) return false;
-    // Some browsers emulate a graphics card on the processor without saying so. The scene would freeze the page there.
-    const info = gl.getExtension("WEBGL_debug_renderer_info");
-    const renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
-  } catch {
-    return false;
-  }
-}
-
-// Below the wide layout the scene covers the top of the screen, so the reading line sits lower.
-const isNarrow = () => window.innerWidth < 1024;
-const STAGES = { selector: "[data-stage]", line: () => (isNarrow() ? 0.76 : 0.5), holdFirst: isNarrow };
-
-/** The five ways a line can end, drawn small. Shape carries the meaning, colour only repeats it. */
+/**
+ * The five ways a line can end, drawn small. Shape carries the meaning, colour only repeats it.
+ * Arabic is drawn from the right: mirroring with a transform makes browsers stall on the first paint.
+ */
 function LineKey({ mark }: { mark: Mark }) {
+  const { lang } = useLang();
+  const bar = (x: number, width: number, fill: string, opacity?: number) => (
+    <rect key={x} x={lang === "ar" ? 44 - x - width : x} y="3.75" width={width} height="2.5" fill={fill} opacity={opacity} />
+  );
   return (
-    <svg viewBox="0 0 44 10" aria-hidden className="h-2.5 w-11 shrink-0 rtl:-scale-x-100">
-      <path d={mark === "closed" ? "M0 5H44" : "M0 5H20"} stroke="#ffeed5" strokeWidth="2.5" opacity={mark === "closed" ? 0.4 : 1} />
-      {mark === "full" && <path d="M20 5H44" stroke="#8fd9be" strokeWidth="2.5" />}
-      {mark === "fading" && <path d="M22 5H38" stroke="#8fd9be" strokeWidth="2.5" strokeDasharray="4 3" opacity="0.8" />}
-      {mark === "gap" && <rect x="20" width="10" height="10" fill="#e3a23c" />}
-      {mark === "open" && <rect x="21" y="1" width="8" height="8" fill="none" stroke="#e3a23c" strokeWidth="2" />}
+    <svg viewBox="0 0 44 10" aria-hidden className="h-2.5 w-11 shrink-0 print:hidden">
+      {mark === "closed" ? bar(0, 44, "#ffeed5", 0.4) : bar(0, 20, "#ffeed5")}
+      {mark === "full" && bar(20, 24, "#8fd9be")}
+      {mark === "fading" && [22, 29, 36].map((x) => bar(x, x === 36 ? 2 : 4, "#8fd9be", 0.8))}
+      {mark === "gap" && <rect x={lang === "ar" ? 14 : 20} width="10" height="10" fill="#e3a23c" />}
+      {mark === "open" && <rect x={lang === "ar" ? 15 : 21} y="1" width="8" height="8" fill="none" stroke="#e3a23c" strokeWidth="2" />}
     </svg>
   );
 }
 
-export function Story({ records }: { records: SlabRecord[] }) {
-  const { lang, t, tx } = useLang();
-  const router = useRouter();
-  const dir = lang === "ar" ? -1 : 1;
-  const marks = useMemo(() => records.map((r) => markOf(r.status)), [records]);
-  const etchings = useMemo(() => QUESTIONS.map((q) => ({ id: q.id, text: q.question[lang] })), [lang]);
-  const tally = ([["full", "supported"], ["fading", "awaiting"], ["gap", "gap"], ["open", "open"], ["closed", "closed"]] as const).map(
-    ([mark, key]) => ({ mark, label: t.landing.tally[key], count: marks.filter((m) => m === mark).length }),
+type PanelProps = {
+  id?: string;
+  pose: keyof typeof POSE;
+  /** Height in hundredths of the screen: the screen itself, plus the scrolling for which the panel holds. */
+  long: number;
+  /** The same on phones. */
+  short?: number;
+  heading: ReactNode;
+  children: ReactNode;
+  /** What the question shows, for the panel's own still. */
+  trial: Trial;
+  /** The part before this one shows the same picture and has described it already. */
+  described?: boolean;
+};
+
+function Panel({ id, pose, long, short = long, heading, children, trial, described }: PanelProps) {
+  const { t } = useLang();
+  return (
+    <div data-pose={POSE[pose]} className="panel" style={{ "--long": long, "--short": short } as CSSProperties}>
+      {/* Links lead here: the place where the words have come to rest. */}
+      <span id={id} className="panel-place" />
+      <div className="panel-box">
+        <div className="panel-copy">
+          {heading}
+          <div className="panel-rest">
+            {children}
+            {!described && <p className="sr-only">{t.landing.poses[pose]}</p>}
+          </div>
+        </div>
+        <FlowStill name={stillFor(POSE[pose], trial)} />
+      </div>
+    </div>
   );
-  const reduced = useMedia("(prefers-reduced-motion: reduce)");
+}
+
+export function Story({ records, example }: { records: SlabRecord[]; example: Response }) {
+  const { lang, t, tx } = useLang();
+  const l = t.landing;
+  const pinned = useMedia(PINNED);
   const stage = useMotionValue(0);
   const section = useRef<HTMLElement>(null);
-  const step = useStage(section, stage, STAGES);
-  const [webgl, setWebgl] = useState<"off" | "loading" | "ready">("off");
-  const paper = useRef<HTMLDivElement>(null);
-  const ground = useRef<HTMLDivElement>(null);
-  const scrim = useRef<HTMLDivElement>(null);
-  const fade = useRef<HTMLDivElement>(null);
-  const [hover, setHover] = useState<number | null>(null);
+  useStage(section, stage, pinned);
+  useKeepPlace(PINNED);
+  useSmoothJumps();
 
-  useEffect(() => {
-    if (reduced) return;
-    // The headline and static drawing paint first. 3D is fetched only once the browser is idle.
-    const start = () => canRender3d() && setWebgl("loading");
-    const id = "requestIdleCallback" in window ? window.requestIdleCallback(start, { timeout: 1500 }) : undefined;
-    const timer = id === undefined ? setTimeout(start, 600) : undefined;
-    return () => {
-      if (id !== undefined) window.cancelIdleCallback(id);
-      clearTimeout(timer);
-      setWebgl("off");
-    };
-  }, [reduced]);
-
-  // Daylight takes over the screen just before the door does.
-  useEffect(() => {
-    const paint = (s: number) => {
-      const unit = (v: number) => String(Math.min(1, Math.max(0, v)));
-      for (const shade of [scrim, fade]) if (shade.current) shade.current.style.opacity = unit((4.62 - s) / 0.25);
-      if (paper.current) paper.current.style.opacity = unit((s - 4.72) / 0.2);
-      if (ground.current) ground.current.style.opacity = unit((s - 4.48) / 0.24);
-    };
-    paint(stage.get());
-    return stage.on("change", paint);
-  }, [stage]);
-
-  const show3d = !reduced && webgl !== "off";
-  const onPick = (i: number) => router.push(`/${lang}/demo/assessment?q=${QUESTIONS[i]!.id}`);
+  const marks = records.map((r) => markOf(r.status));
+  const own: Trial = { mark: marks[CASE]!, evidence: records[CASE]!.evidence };
+  const [trial, setTrial] = useState(own);
+  const count = (mark: Mark) => marks.filter((m) => m === mark).length;
+  const tally = [
+    ["full", l.tally.supported],
+    ["fading", l.tally.awaiting],
+    ["gap", l.tally.gap],
+    ["open", l.tally.open],
+    ["closed", l.tally.closed],
+  ] as const;
 
   return (
-    <section ref={section} className="on-dark relative flex flex-col bg-ink text-paper print:bg-paper print:text-ink print:[&_p]:text-ink print:[&_svg]:hidden">
-      <div
-        data-stage="0"
-        className="pointer-events-none relative z-10 order-1 flex flex-col justify-center px-6 pb-8 pt-28 sm:px-10 lg:min-h-dvh lg:pb-16 lg:pt-20 xl:px-(--gutter)"
+    <section ref={section} className="story on-dark">
+      <Scene records={records} stage={stage} pinned={pinned} own={own} trial={trial} />
+
+      <Panel id="top" pose="hall" long={120} short={115} trial={own} heading={<h1 className="story-hero">{l.heroTitle}</h1>}>
+        <p className="lead">{l.heroBody}</p>
+        <p className="story-maker">{l.heroMaker}</p>
+        <div className="story-actions">
+          <Link href={`/${lang}/demo`} className="button">{l.ctaPrimary}</Link>
+          <a href="#how" className="text-link">{l.ctaSecondary}</a>
+        </div>
+        <p className="story-note">{l.heroNote}</p>
+      </Panel>
+
+      <Panel id="how" pose="question" long={110} trial={own} heading={<h2 className="story-title">{l.howTitle}</h2>}>
+        <p className="lead">{l.howBody}</p>
+        <p className="small">{l.howNote}</p>
+      </Panel>
+
+      <Panel
+        id="example"
+        pose="question"
+        long={150}
+        short={135}
+        trial={trial}
+        described
+        heading={(
+          <div>
+            <h2 className="story-title">{l.tryTitle}</h2>
+            <p className="story-question">{tx(QUESTIONS[CASE]!.question)}</p>
+          </div>
+        )}
       >
-        <div className="pointer-events-auto max-w-[36rem]">
-          <h1 className="display text-[clamp(2.75rem,6.4vw,6rem)]">{t.landing.heroTitle}</h1>
-          <p className="mt-6 max-w-md text-lg text-fog sm:text-xl">{t.landing.heroBody}</p>
-          <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-4">
-            <Link
-              href={`/${lang}/demo`}
-              className="inline-flex min-h-13 items-center rounded-md bg-mint px-6 text-lg font-medium text-ink transition-colors hover:bg-white"
-            >
-              {t.landing.ctaPrimary}
-            </Link>
-            <a href="#story" className="inline-flex min-h-11 items-center text-lg underline decoration-steel underline-offset-8 transition-colors hover:decoration-mint">
-              {t.landing.ctaSecondary}
-            </a>
-          </div>
-          <p className="mt-10 max-w-md text-sm text-fog">{t.landing.heroNote}</p>
-        </div>
-      </div>
+        <QuestionPanel record={example} onTrial={setTrial} />
+      </Panel>
 
-      <div className="print:hidden sticky top-0 z-[5] order-2 h-[52svh] bg-ink lg:absolute lg:inset-0 lg:z-0 lg:h-auto">
-        <div className="relative h-full overflow-hidden lg:sticky lg:top-0 lg:h-dvh">
-          <div role="img" aria-label={t.landing.sceneAlt} className="absolute inset-0">
-            <div className={cn("film-still absolute inset-0 transition-opacity duration-500", show3d && webgl === "ready" && "opacity-0")} data-step={step}>
-              <HallStill records={records} step={step} dir={dir} />
-            </div>
-            {show3d && (
-              <div className={cn("absolute inset-0 transition-opacity duration-500", webgl !== "ready" && "opacity-0")}>
-                <StageGl
-                  records={records}
-                  etchings={etchings}
-                  stage={stage}
-                  dir={dir}
-                  onHover={setHover}
-                  onPick={onPick}
-                  onReady={() => setWebgl("ready")}
-                  onLost={() => setWebgl("off")}
-                />
-              </div>
-            )}
-          </div>
-          <div ref={scrim} aria-hidden data-step={step} className="film-scrim pointer-events-none absolute inset-0 hidden lg:block" />
-          <div ref={fade} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-linear-to-b from-transparent to-ink lg:hidden" />
-          {/* A shortcut for the pointer. The link to all questions below opens the same records for everyone. */}
-          <p
-            aria-hidden
-            className={cn(
-              "pointer-events-none absolute bottom-20 hidden rounded-md bg-ink/90 py-3 text-end text-fog transition-opacity duration-200 lg:block xl:bottom-8",
-              // From above it keeps to the strip beyond the ends of the lines, so it never hides one.
-              step === 3 ? "end-4 max-w-[max(10rem,calc(32vw-21.5svh-1.5rem))] px-3 text-sm" : "end-10 max-w-[26rem] px-4 text-base",
-              (!show3d || step > 4 || (hover === null && step > 0)) && "opacity-0",
-            )}
-          >
-            {hover === null ? (
-              t.landing.sceneHint
-            ) : (
-              <>
-                <span className="text-paper">{tx(QUESTIONS[hover]!.question)}</span>
-                <br />
-                {t.status[records[hover]!.status]}
-              </>
-            )}
-          </p>
-          <div ref={paper} aria-hidden className="pointer-events-none absolute inset-0 bg-paper opacity-0" />
-        </div>
-      </div>
+      <Panel id="all" pose="twenty" long={140} short={125} trial={own} heading={<h2 className="story-title">{l.twentyTitle}</h2>}>
+        <p className="lead">{l.twentyBody}</p>
+        <ul className="story-key">
+          {tally.map(([mark, label]) => (
+            <li key={mark}>
+              <LineKey mark={mark} />
+              <span>{label}: {count(mark)}</span>
+            </li>
+          ))}
+        </ul>
+        <Link href={`/${lang}/demo/assessment`} className="text-link">{l.allQuestions}</Link>
+      </Panel>
 
-      <ol className="pointer-events-none relative z-[1] order-3">
-        {t.landing.stages.map((s, i) => (
-          <li
-            key={s.title}
-            data-stage={i + 1}
-            className={cn(
-              "flex min-h-[72svh] print:min-h-0! print:py-6! flex-col justify-center px-6 py-14 sm:px-10 lg:py-0 xl:px-(--gutter)",
-              ["lg:min-h-[110svh]", "lg:min-h-[130svh]", "lg:min-h-[160svh]", "lg:min-h-[130svh]"][i],
-            )}
-          >
-            {/* On small screens the hall covers the top of the page, so jumps have to land below it. */}
-            <div id={i === 0 ? "story" : undefined} className="pointer-events-auto max-w-[27rem] scroll-mt-[calc(52svh-3rem)] lg:scroll-mt-[30svh]">
-              <h2 className="display scroll-mt-[calc(52svh-3rem)] lg:scroll-mt-0 text-[clamp(2.25rem,4.4vw,4rem)]">{s.title}</h2>
-              <p className="mt-5 text-lg text-fog">{s.body}</p>
-              <p className="sr-only">{s.alt}</p>
-              {i === 2 && (
-                <>
-                  <ul className="mt-5 space-y-1.5 lg:mt-8 lg:space-y-2.5">
-                    {tally.map((x) => (
-                      <li key={x.mark} className="flex items-center gap-4">
-                        <LineKey mark={x.mark} />
-                        <span>
-                          {x.label}: {x.count}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link href={`/${lang}/demo/assessment`} className="mt-3 inline-flex lg:mt-5 min-h-11 items-center underline decoration-steel underline-offset-8 transition-colors hover:decoration-mint">
-                    {t.landing.allQuestions}
-                  </Link>
-                </>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
-      {/* The walk through the door. Nothing to read here: the light becomes the next page. */}
-      <div aria-hidden className="print:hidden pointer-events-none relative order-4 h-[60svh] motion-reduce:h-0 lg:h-[125svh]">
-        <div ref={ground} className="absolute inset-x-0 -top-[24svh] bottom-0 bg-paper opacity-0 motion-reduce:hidden lg:hidden" />
-        <span data-stage={LAST_STAGE} className="relative top-[64%] block" />
-      </div>
+      <Panel pose="steps" long={120} short={115} trial={own} heading={<h2 className="story-title">{l.stepsTitle}</h2>}>
+        <p className="lead">{l.stepsBody(marks.filter(isFlagged).length)}</p>
+      </Panel>
+
+      <Panel pose="door" long={100} trial={own} heading={<h2 className="story-title">{l.closingTitle}</h2>}>
+        <p className="lead">{l.closingBody}</p>
+        <div className="story-actions">
+          <Link href={`/${lang}/demo`} className="button">{l.ctaPrimary}</Link>
+        </div>
+      </Panel>
     </section>
   );
 }

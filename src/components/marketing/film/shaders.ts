@@ -14,9 +14,8 @@ const HALL = /* glsl */ `
   uniform vec4 uB[${COUNT}]; // slit open, amber on the floor, pointer, how far the line has been read
   uniform int uNear[${NEAR_CELLS}];
   uniform sampler2D uBars;
-  uniform float uBar, uDoor, uDir, uPix, uSlope, uTime, uPaper, uRead;
+  uniform float uBar, uDoor, uDir, uPix, uSlope, uTime, uRead;
   uniform vec3 uCam;
-  uniform vec4 uLamp; // position, strength
 
   const vec3 INK = vec3(0.0044, 0.0103, 0.0137);
   const vec3 MINT = vec3(0.274, 0.694, 0.515);
@@ -37,8 +36,6 @@ const HALL = /* glsl */ `
   }
   // The slit's opening by height, one row per slab. The sun's slope decides where that height lands.
   float words(float h, int i) { return texture2D(uBars, vec2(h / ${f(16 * SLOPE)}, (float(i) + 0.5) / ${f(COUNT)})).r; }
-  // The lamp in the visitor's hand. It reads surfaces and never counts as light through a slab.
-  float lamp(vec3 p) { vec3 d = p - uLamp.xyz; return uLamp.w / (1.0 + dot(d, d) * mix(0.45, 0.12, smoothstep(5.0, 30.0, uCam.y))); }
   float beyond(float x, float mark) {
     if (x < ${f(SLAB.x)}) return 1.0;
     if (mark < 0.5) return 1.0;
@@ -57,7 +54,7 @@ const HALL = /* glsl */ `
     c = mix(c, vec3(1.0, 0.92, 0.84), cloud * 0.62 * smoothstep(0.14, 0.40, q.y));
     float dune = 0.12 + 0.05 * vnoise(vec2(q.x * 2.0, 3.0));
     c = mix(vec3(0.42, 0.25, 0.17), c, smoothstep(dune - 0.004, dune + 0.004, q.y));
-    return mix(c, PAPER, uPaper);
+    return c;
   }
 
   vec3 ground(vec3 p, float px, out vec3 glow) {
@@ -69,8 +66,6 @@ const HALL = /* glsl */ `
     vec3 col = INK * mix(0.42, 0.95 + 0.5 * grain, on);
     col += MINT * 0.018 * above * smoothstep(0.03 + px, 0.0, abs(page));
     col += FILL * uDoor * (0.35 + 0.65 * grain) * on;
-    float held = lamp(p);
-    col += PAPER * 0.15 * held * (0.5 + 0.8 * grain) * on;
     // Clouds, seen from above as their shadows on the page.
     float shade = above > 0.0 ? above * smoothstep(0.42, 0.72, vnoise(p.xz * 0.11 + vec2(uTime * 0.10, uTime * 0.04))) : 0.0;
     col += FILL * 2.2 * above * on * (1.0 - 0.75 * shade);
@@ -87,7 +82,7 @@ const HALL = /* glsl */ `
       // Read line by line: a bright front runs along each one, and beyond() still decides where it ends.
       float e = (p.x - mix(-10.0, 6.0, b.w)) / 1.1;
       float pulse = exp(-e * e) * step(0.001, b.w) * step(b.w, 0.999);
-      float bright = uBar * mix(1.0, 0.62 + 1.1 * pulse, uRead) * (1.0 - 0.22 * shade) * (1.0 + 0.5 * held);
+      float bright = uBar * mix(1.0, 0.62 + 1.1 * pulse, uRead) * (1.0 - 0.22 * shade);
       glow += tint * lit * open * through * bright * (1.0 + b.z * 0.8);
       glow += tint * exp(-dz * 3.2) * words((p.x + 10.0) * uSlope, i) * open * through * bright * 0.045;
       // Where the light stops.
@@ -109,7 +104,7 @@ const HALL = /* glsl */ `
     float te = rd.z < -1e-4 ? (${f(DOOR.z)} - ro.z) / rd.z : -1.0;
     vec3 w = ro + rd * tw, e = ro + rd * te;
     bool side = tw > 0.0 && w.y < ${f(WALL.h)} && w.y > 0.0 && w.z > ${f(DOOR.z)} && w.z < 14.0;
-    bool end = te > 0.0 && e.y < ${f(DOOR.wall)} && e.y > 0.0 && e.x > ${f(WALL.x)} && e.x < 16.0;
+    bool end = te > 0.0 && e.y < ${f(DOOR.wall)} && e.y > 0.0 && e.x > ${f(WALL.x)} && e.x < 60.0;
     vec2 dc = vec2(${f((DOOR.x0 + DOOR.x1) / 2)}, ${f((DOOR.y0 + DOOR.y1) / 2)}), dh = vec2(${f((DOOR.x1 - DOOR.x0) / 2)}, ${f((DOOR.y1 - DOOR.y0) / 2)});
     if (side) {
       dist = tw;
@@ -118,7 +113,7 @@ const HALL = /* glsl */ `
       // Board-marked concrete, barely there.
       float board = smoothstep(0.02 + px, 0.0, abs(fract(w.y / 1.6) - 0.5) * 1.6 - 0.78);
       col = INK * (0.50 + 0.45 * stone) * (1.0 - 0.25 * board) * mix(1.25, 0.7, w.y / 8.0);
-      col += (FILL * uDoor + PAPER * 0.14 * lamp(w)) * (0.35 + 0.65 * stone);
+      col += FILL * uDoor * (0.35 + 0.65 * stone);
       int i = nearest(w.z);
       vec4 a = uA[i], b = uB[i];
       float dz = w.z - a.x;
@@ -140,7 +135,7 @@ const HALL = /* glsl */ `
     } else if (end) {
       dist = te;
       float stone = vnoise(e.xy * vec2(1.6, 0.8)) * 0.6 + vnoise(e.xy * 5.0) * 0.4;
-      col = INK * (0.55 + 0.5 * stone) + (FILL * uDoor + PAPER * 0.14 * lamp(e)) * (0.35 + 0.65 * stone);
+      col = INK * (0.55 + 0.5 * stone) + FILL * uDoor * (0.35 + 0.65 * stone);
       float d = boxd(e.xy, dc, dh);
       float px = te * uPix + blur;
       // Bright daylight wraps onto the stone around the opening.
@@ -148,7 +143,7 @@ const HALL = /* glsl */ `
       float in_ = smoothstep(px, -px, d);
       float fall = mix(1.0, 0.86, smoothstep(${f(DOOR.y1)}, ${f(DOOR.y0)}, e.y));
       // The end wall has no visible top or far corner: it is lost in the dark before it stops.
-      float seen = smoothstep(15.6, 11.5, e.y) * mix(1.0, smoothstep(-9.8, -5.5, e.x), smoothstep(5.0, 8.5, e.y));
+      float seen = smoothstep(15.6, 11.5, e.y) * mix(1.0, smoothstep(-9.8, -5.5, e.x), smoothstep(5.0, 8.5, e.y)) * smoothstep(15.0, 8.0, e.x);
       glow *= seen;
       col = mix(INK * 0.62, col, seen);
       if (in_ > 0.001) glow = mix(glow, outside((e.xy - dc) / (2.0 * dh) + 0.5) * uDoor * fall * 1.06, in_);
@@ -217,7 +212,7 @@ export const hallFragment = /* glsl */ `
 `;
 
 export const slabVertex = /* glsl */ `
-  attribute vec4 aSlab; // index, amber fill, amber edge, leaf
+  attribute vec4 aSlab; // index, amber fill (on a leaf: how far it has faded), amber edge, leaf
   attribute vec4 aLight; // home (standing in its own light), pointer, etching, brightness
   varying vec3 vP, vN, vLocal, vLocalN;
   varying vec4 vSlab, vLight;
@@ -237,6 +232,8 @@ export const slabFragment = /* glsl */ `
   varying vec3 vP, vN, vLocal, vLocalN;
   varying vec4 vSlab, vLight;
   void main() {
+    // Slabs sink into the floor, and their reflections into its other side.
+    if (uMirror > 0.5 ? vP.y > 0.0 : vP.y < 0.0) discard;
     vec3 p = vP, cam = uCam, n = normalize(vN);
     if (uMirror > 0.5) { p.y = -p.y; cam.y = -cam.y; n.y = -n.y; }
     vec3 rd = normalize(p - cam);
@@ -257,7 +254,7 @@ export const slabFragment = /* glsl */ `
       float text = step(-0.36, q.x) * step(q.x, wide) * step(0.0, line) * step(line, 8.5) * smoothstep(0.62, 0.5, abs(row - 0.5) + 0.32) * step(0.5, abs(line - 1.0));
       vec3 sheet = PAPER * (0.34 + 0.16 * q.y + 0.10 * uBar) * (1.0 - 0.55 * text);
       float f0 = 1.0 - exp(-0.017 * length((p - cam).xz));
-      gl_FragColor = finish(mix(sheet, INK, f0 * 0.6), 1.0);
+      gl_FragColor = finish(mix(sheet, INK, f0 * 0.6), 1.0 - vSlab.y);
       #include <colorspace_fragment>
       return;
     }
@@ -284,9 +281,7 @@ export const slabFragment = /* glsl */ `
     float glint = 0.5 + 0.5 * vnoise(vec2(vLocal.y * 1.4 + vSlab.x, vSlab.x * 3.1));
     vec3 rimCol = mix(MINT * (0.42 + 0.35 * uDoor), AMBER * 1.5, amber);
     float vert = 0.55 + 0.45 * smoothstep(-2.1, 2.1, vLocal.y);
-    float held = lamp(p);
-    col += rimCol * (line * (0.55 + 0.6 * glint) + inner) * vert * vLight.w * (1.0 + vLight.y * 1.2 + held * 1.8) * (face ? 1.0 : 0.8);
-    if (face) col += PAPER * 0.06 * held;
+    col += rimCol * (line * (0.55 + 0.6 * glint) + inner) * vert * vLight.w * (1.0 + vLight.y * 1.2) * (face ? 1.0 : 0.8);
 
     if (face) {
       // Sunlight on the glass, broken by the lintels. It leaves the other side only if the record holds.
@@ -304,7 +299,7 @@ export const slabFragment = /* glsl */ `
         vec2 uv = vec2(vLocal.z * right.z / ${f(SLAB.d)} + 0.5, vLocal.y / ${f(SLAB.h)} + 0.5);
         vec2 cell = vec2(i % 10, 1 - i / 10);
         float ink = texture2D(uText, (cell + uv) / vec2(10.0, 2.0)).r;
-        col += mix(MINT * 1.1 + 0.15, AMBER * 1.6, amber) * ink * vLight.z * (0.20 + 0.35 * vLight.y + 0.4 * hit + 0.6 * held);
+        col += mix(MINT * 1.1 + 0.15, AMBER * 1.6, amber) * ink * vLight.z * (0.20 + 0.35 * vLight.y + 0.4 * hit);
       }
       float body = 0.55 + 0.45 * exp(-border * 5.0);
       col += AMBER * (vSlab.y * 0.85 + vSlab.z * 0.10) * body;
@@ -344,7 +339,7 @@ export const beamFragment = /* glsl */ `
     if (h > 7.0) discard;
     vec3 rd = normalize(vP - uCam);
     float path = min(${f(SLIT.w)} / max(abs(rd.z), 0.02), 3.2);
-    float dust = 0.55 + 0.9 * vnoise(vP.xy * 1.6 + vec2(uTime * 0.12, uTime * -0.05) + vIndex * 9.0) * vnoise(vP.xy * 5.0 - uTime * 0.1);
+    float dust = 0.70 + 0.30 * vnoise(vP.xy * 0.5 + vec2(uTime * 0.12, uTime * -0.05) + vIndex * 9.0) * vnoise(vP.xy * 1.3 - uTime * 0.1);
     float lit = words(h, i) * uB[i].x * beyond(vP.x, uA[i].w) * (uA[i].w > 3.5 ? 0.16 : 1.0);
     float near = smoothstep(0.4, 3.0, length(vP - uCam));
     vec3 tint = vP.x > ${f(SLAB.x)} ? mix(SUN, MINT * 1.4, 0.72) : SUN;
@@ -385,17 +380,15 @@ export const blurFragment = /* glsl */ `
   }
 `;
 export const gradeFragment = /* glsl */ `
-  uniform sampler2D tex, b0, b1, b2; uniform float bloom, vignette;
+  uniform sampler2D tex, b0, b1, b2; uniform float bloom;
   varying vec2 vUv;
   vec3 shoulder(vec3 c) { return mix(c, 0.75 + 0.25 * (1.0 - exp(-(c - 0.75) / 0.25)), step(0.75, c)); }
   float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   void main() {
     vec3 c = texture2D(tex, vUv).rgb;
     c += (texture2D(b0, vUv).rgb * 0.5 + texture2D(b1, vUv).rgb * 0.7 + texture2D(b2, vUv).rgb * 0.9) * bloom;
-    vec2 v = vUv - 0.5;
-    c *= 1.0 - vignette * smoothstep(0.25, 0.85, length(v));
     c = shoulder(c);
-    // A still film grain. It hides banding in the dark and never moves on its own.
+    // A still grain. It hides banding in the dark and never moves on its own.
     c += (h21(gl_FragCoord.xy * 0.719) - 0.5) * (0.0016 + 0.012 * sqrt(max(c.g, 0.0)) * 0.6);
     gl_FragColor = vec4(max(c, 0.0), 1.0);
   }

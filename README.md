@@ -11,9 +11,9 @@ This is a functional portfolio demo and an educational tool. It is not legal adv
 | Dashboard | Assessment |
 | --- | --- |
 | ![Dashboard](docs/screenshots/dashboard.png) | ![One question with its answer, evidence and review](docs/screenshots/assessment.png) |
-| **The hall seen from above** | **Arabic, right to left** |
+| **All 20 questions, seen from above** | **Arabic, right to left** |
 | ![Light forms twenty lines on the floor, and lines with open questions stop at an amber mark](docs/screenshots/gaps.png) | ![Arabic dashboard](docs/screenshots/dashboard-ar.png) |
-| ![A beam of light passes the answer and stops at amber glass, because the evidence does not support it](docs/screenshots/bench.png) | |
+| ![One question turns amber and stops the light, because its document does not support the answer](docs/screenshots/bench.png) | |
 
 ## What you can do
 
@@ -21,7 +21,7 @@ This is a functional portfolio demo and an educational tool. It is not legal adv
 2. Answer 20 questions in eight topics, each mapped to official articles.
 3. Link documents and judge whether they support the answer.
 4. Record a reviewer's conclusion and raise findings.
-5. Assign remediation. An action closes only with proof and a reviewer's confirmation.
+5. Assign remediation. An action closes only with a record of what was done and a reviewer's confirmation.
 6. Export a PDF report in English or Arabic that reflects the current state.
 
 No account is needed.
@@ -64,8 +64,10 @@ tests, e2e      Unit tests and browser tests
 ```
 
 - The dashboard, report preview and PDF read the same report model and metrics, so they cannot disagree.
-- The 3D scene is live, not a video. Each of the 20 glass slabs is a real question from the demo data, and light passes through a slab only where the answer, its evidence and the review agree. Seen from above, the floor becomes a page of 20 lines, and those still open stop at an amber mark. Scrolling moves the camera, the pointer moves the sun or carries a lamp, and selecting a slab opens its question. Neither the sun nor the lamp can push light through a slab: only the record does that.
-- The hall itself is not a 3D model. Its floor, walls, light, reflections and glass are calculated in shaders in [`src/components/marketing/film`](src/components/marketing/film), so there are no model or image files to download. WebGL loads only when idle on capable devices, draws only while the hall is on screen, and lowers its own quality if frames run slow. A button at the bottom of the page pauses everything that moves by itself. Without WebGL, and with reduced motion, an SVG drawn from the same camera and layout is shown.
+- The landing page is one live 3D scene, not a video. Each of the 20 glass slabs is a real question from the demo data, and light passes all the way through a slab only when the answer, its evidence and the review agree. Seen from above, each question is a line on the floor, and those still open stop at an amber mark. Scrolling moves the camera, and selecting a slab opens its question. Visitors can change one record on the page and see where its light stops. That trial is never saved.
+- The floor, walls, light, reflections and glass are calculated in shaders in [`src/components/marketing/film`](src/components/marketing/film), so there are no model files to download.
+- The first picture a visitor sees is a still drawn by the same renderer. The live scene replaces it only when it is ready and the page is at rest, over a matching picture. Without WebGL, with reduced motion, with data saver on, or on devices with little memory or few processor cores, the stills stay and carry the same information. `node scripts/stills.mjs` draws them again after a change to the scene, and a unit test fails if they are out of date.
+- The scene draws only while it is on screen and lowers its own quality if frames run slow. A button on it pauses everything that moves by itself.
 - The product name lives in one place, [`src/lib/site.ts`](src/lib/site.ts). It is a working name whose legal availability has not been checked.
 
 ### Data and persistence
@@ -100,7 +102,7 @@ npm run test:e2e                 # needs the production build above
 
 To test a deployment, set `E2E_BASE_URL` to its address before running `npm run test:e2e`.
 
-The browser tests cover the full workflow from answer to exported PDF and reset, import and file rejection, automated WCAG A and AA checks with axe on every page in both languages, overflow at four widths, reduced motion, missing WebGL, the pause button and the interactive record on the landing page. Automated checks find only some accessibility problems. No assistive technology testing has been done.
+The browser tests cover the full workflow from answer to exported PDF and reset, import and file rejection, automated WCAG A and AA checks with axe on every page in both languages, overflow at four widths, reduced motion, missing WebGL, a lost graphics context, no JavaScript, the pause button and the interactive record on the landing page. Automated checks find only some accessibility problems. No assistive technology testing has been done.
 
 ## Measured performance
 
