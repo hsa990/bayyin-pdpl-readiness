@@ -1,10 +1,10 @@
 /**
- * Draws the hall's stills with the same renderer as the live scene, so the page can change from one to the other unseen.
+ * Draws the landing page's stills with the same code as the live scene, so the page can change from one to the other unseen.
  *
  *   npm run build            (the real fonts are taken from .next)
  *   node scripts/stills.mjs
  *
- * Needs a graphics card and Edge or Chrome. Writes public/hall, public/og-*.png and tests/stills.hash.
+ * Needs Edge or Chrome. Writes public/storm, public/og-*.jpg and tests/stills.hash.
  */
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -17,32 +17,17 @@ import sharp from "sharp";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const at = (...path) => join(root, ...path);
-
-/** Size, camera, and the only still that is needed in this shape, if not all are. "pad" is an upright tablet. */
-const SHAPES = {
-  wide: [2560, 1080, "wide"],
-  mid: [1620, 1080, "mid"],
-  tall: [1080, 1350, "tall"],
-  pad: [1080, 1350, "mid", "twenty"],
-};
-const STILLS = [
-  ["hall", 0, null],
-  ...["gap", "open", "fading", "full"].map((mark) => [`question-${mark}`, 1, { mark, evidence: true }]),
-  ...["gap", "open", "fading"].map((mark) => [`question-${mark}-bare`, 1, { mark, evidence: false }]),
-  ["twenty", 2, null],
-  ["steps", 3, null],
-  ["door", 4, null],
-];
-const QUALITY = 82;
+/** The first picture decides how fast the page opens, so it is the only one that is fetched before it is needed. */
+const QUALITY = { hero: 0.8, other: 0.76 };
 
 async function bundle(input, format, dir) {
   const build = await rolldown({
-    input: at("scripts", input),
+    input: at(input),
     platform: format === "esm" ? "node" : "browser",
     resolve: { alias: { "@": at("src") } },
     transform: { define: { "process.env.NODE_ENV": '"production"' } },
   });
-  const file = join(dir, input.replace(".ts", format === "esm" ? ".mjs" : ".js"));
+  const file = join(dir, `${input.split("/").at(-1).replace(".ts", "")}.${format === "esm" ? "mjs" : "js"}`);
   await build.write({ file, format });
   await build.close();
   return file;
@@ -69,54 +54,54 @@ async function launch() {
 
 /** The mark beside the name in the site header, from components/ui/trace.tsx. */
 const MARK = '<svg viewBox="0 0 28 20" fill="currentColor"><path d="M4 16 14 10 24 4" stroke="currentColor" stroke-width="1.5" fill="none"/><circle cx="4" cy="16" r="2.6"/><circle cx="14" cy="10" r="2.6"/><circle cx="24" cy="4" r="3.4"/></svg>';
-const card = ({ faces, lang, title, lead, brand }) => {
+const card = ({ faces, lang, picture, title, brand }) => {
   const ar = lang === "ar";
   return `<html lang="${lang}" dir="${ar ? "rtl" : "ltr"}"><style>${faces.css}
     * { margin: 0; box-sizing: border-box }
-    body { background: #0e1a1f; color: #f6f5f1; font: 400 23px/${ar ? 1.75 : 1.5} ${faces.fonts.text} }
-    canvas, i { position: fixed; inset: 0; width: 100vw; height: 100vh }
-    i { background: linear-gradient(to ${ar ? "left" : "right"}, rgb(14 26 31 / .92) 40%, rgb(14 26 31 / .86) 49%, rgb(14 26 31 / .3) 58%, transparent 70%) }
-    div { position: fixed; inset-block: 0; inset-inline-start: 64px; width: ${ar ? 540 : 500}px; display: flex; flex-direction: column; justify-content: center }
-    h1, b { font-family: ${faces.fonts.display}; font-weight: 300; letter-spacing: ${ar ? 0 : "-.02em"} }
-    h1 { font-size: ${ar ? 56 : 62}px; line-height: ${ar ? 1.35 : 1.1}; text-wrap: balance }
-    b { position: fixed; top: 44px; display: flex; align-items: center; gap: 14px; font-weight: 500; font-size: 26px }
-    svg { width: 40px; color: #8fd9be; transform: scaleX(${ar ? -1 : 1}) }
-    p { max-width: 500px; margin-top: 22px; color: #b4c2c4; text-wrap: balance }
-  </style><canvas></canvas><i></i><div><b>${MARK}${brand}</b><h1>${title}</h1><p>${lead}</p></div></html>`;
+    body { background: #0e1a1f url(${picture}) center / cover; color: #f4ecdc; height: 100vh }
+    h1, b { position: fixed; inset-inline-start: 52px; font-family: ${faces.fonts.display}; font-weight: 500 }
+    h1 { bottom: 48px; width: 860px; font-size: ${ar ? 88 : 100}px; line-height: ${ar ? 1.25 : 0.98}; letter-spacing: ${ar ? 0 : "-.045em"}; text-wrap: balance }
+    b { top: 40px; display: flex; align-items: center; gap: 14px; font-size: 30px }
+    body::before { content: ""; position: fixed; inset: 0 0 auto; height: 190px; background: linear-gradient(rgb(9 17 20 / .8), transparent) }
+    svg { width: 44px; color: #8fd9be; transform: scaleX(${ar ? -1 : 1}) }
+  </style><b>${MARK}${brand}</b><h1>${title}</h1></html>`;
 };
-const blank = ({ css }) => `<style>${css} body { margin: 0; background: #0e1a1f } canvas { display: block; width: 100vw; height: 100vh }</style><canvas></canvas>`;
-
-async function openPage(browser, script, { width, height, layout, lang, html, fonts }) {
-  const page = await browser.newPage({ viewport: { width, height } });
-  page.on("pageerror", (e) => { throw e; });
-  await page.setContent(html);
-  await page.addScriptTag({ path: script });
-  await page.evaluate(([l, f, y]) => window.stills.open(l, f, y), [lang, fonts, layout]);
-  return page;
-}
+const bytes = (url) => Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
 
 const temp = mkdtempSync(join(tmpdir(), "stills-"));
 const browser = await launch();
 try {
-  const [script, sourceFile] = [await bundle("stills-page.ts", "iife", temp), await bundle("stills-source.ts", "esm", temp)];
+  const [script, sourceFile, pathFile] = [
+    await bundle("scripts/stills-page.ts", "iife", temp),
+    await bundle("scripts/stills-source.ts", "esm", temp),
+    await bundle("src/components/marketing/film/storm-path.ts", "esm", temp),
+  ];
   const { stillSource, titleCard } = await import(pathToFileURL(sourceFile).href);
+  const { FRAMES, STILLS } = await import(pathToFileURL(pathFile).href);
   const faces = fontFaces();
-  mkdirSync(at("public/hall"), { recursive: true });
+  rmSync(at("public/storm"), { recursive: true, force: true });
+  mkdirSync(at("public/storm"), { recursive: true });
 
   for (const lang of ["en", "ar"]) {
-    for (const [shape, [width, height, layout, only]] of Object.entries(SHAPES)) {
-      const page = await openPage(browser, script, { width, height, layout, lang, html: blank(faces), fonts: faces.fonts });
-      for (const [name, stage, trial] of STILLS) {
-        if (only && name !== only) continue;
-        await page.evaluate(([s, t]) => window.stills.pose(s, t), [stage, trial]);
-        const { size } = await sharp(await page.screenshot()).webp({ quality: QUALITY, effort: 6 }).toFile(at("public/hall", `${lang}-${shape}-${name}.webp`));
-        console.log(`${lang}-${shape}-${name}`, `${Math.round(size / 1024)} KB`);
+    const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+    page.on("pageerror", (e) => { throw e; });
+    await page.setContent(`<style>${faces.css}</style>`);
+    await page.addScriptTag({ path: script });
+    await page.evaluate(([l, f]) => window.stills.open(l, f), [lang, faces.fonts]);
+    for (const { name: frame } of FRAMES) {
+      let sum = 0;
+      for (const name of STILLS) {
+        const picture = bytes(await page.evaluate(([n, f, q]) => window.stills.still(n, f, q), [name, frame, QUALITY[name] ?? QUALITY.other]));
+        writeFileSync(at("public/storm", `${lang}-${frame}-${name}.webp`), picture);
+        sum += picture.length;
+        if (name === "hero") console.log(`${lang}-${frame}-hero`, `${Math.round(picture.length / 1024)} KB`);
       }
-      await page.close();
+      console.log(`${lang}-${frame}, all`, `${Math.round(sum / 1024)} KB`);
     }
-    const page = await openPage(browser, script, { width: 1200, height: 630, layout: "wide", lang, html: card({ faces, lang, ...titleCard(lang) }), fonts: faces.fonts });
-    await page.evaluate(() => window.stills.pose(0, null));
-    await sharp(await page.screenshot()).png({ compressionLevel: 9 }).toFile(at("public", `og-${lang}.png`));
+    const picture = await page.evaluate(() => window.stills.card(1200, 630));
+    await page.setContent(card({ faces, lang, picture, ...titleCard(lang) }));
+    await page.evaluate(() => document.fonts.ready);
+    await sharp(await page.screenshot()).jpeg({ quality: 82, mozjpeg: true }).toFile(at("public", `og-${lang}.jpg`));
     await page.close();
   }
   writeFileSync(at("tests/stills.hash"), `${createHash("sha256").update(stillSource((path) => readFileSync(at(path), "utf8"))).digest("hex")}\n`);

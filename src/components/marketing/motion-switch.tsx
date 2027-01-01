@@ -4,7 +4,7 @@ import { Pause, Play } from "lucide-react";
 import { useLang } from "@/i18n/provider";
 import { setMotion, useMotion } from "./motion";
 
-/** The name changes with the state, so there is no pressed state on top of it. */
+/** In the header, and only while the live scene is there. The name changes with the state, so there is no pressed state on top of it. */
 export function MotionSwitch() {
   const { t } = useLang();
   const playing = useMotion() === "play";
@@ -15,7 +15,7 @@ export function MotionSwitch() {
       type="button"
       title={label}
       onClick={() => setMotion(playing ? "pause" : "play")}
-      className="scene-switch grid size-11 place-items-center rounded-full border border-fog bg-ink text-paper transition-colors hover:border-mint hover:text-mint"
+      className="scene-switch size-11 shrink-0 place-items-center"
     >
       <Icon size={18} aria-hidden />
       <span className="sr-only">{label}</span>

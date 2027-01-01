@@ -42,6 +42,13 @@ export const withShown = (r: Response, shown: Shown) =>
 
 export const withConclusion = (r: Response, conclusion: Conclusion) => settle({ ...r, conclusion });
 
+/**
+ * A reviewer concludes on one answer and one document. When the visitor changes either, the conclusion is open again,
+ * and with the record's own answer and document the record's own conclusion is back.
+ */
+export const reopened = (r: Response, record: Response): Response =>
+  settle({ ...r, conclusion: r.answer === record.answer && shownOf(r) === shownOf(record) ? record.conclusion : "pending" });
+
 /** Compares what the visitor can choose, so finding the way back by hand counts as unchanged. */
 export const differs = (a: Response, b: Response) =>
   a.answer !== b.answer || shownOf(a) !== shownOf(b) || a.conclusion !== b.conclusion;

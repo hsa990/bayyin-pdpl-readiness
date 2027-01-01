@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { differs, reasonOf, SHOWN, shownOf, TRIAL_ANSWERS, withAnswer, withConclusion, withShown, type Reason } from "@/components/marketing/bench";
-import { markOf } from "@/components/marketing/film/world";
+import { differs, reasonOf, reopened, SHOWN, shownOf, TRIAL_ANSWERS, withAnswer, withConclusion, withShown, type Reason } from "@/components/marketing/bench";
+import { isOpen, kindOf, stormData } from "@/components/marketing/film/storm-data";
+import { BEATS, LENGTH, PARTS, STAYS, WORDS } from "@/components/marketing/film/storm-path";
 import { QUESTIONS } from "@/domain/questions";
 import type { Response } from "@/domain/schema";
 import { createSeed } from "@/domain/seed";
@@ -60,10 +61,10 @@ describe("the question panel's rules", () => {
     }
   });
 
-  it("RGT-01: light passes in one state only, and each kind of light can be reached", () => {
+  it("RGT-01: one state only is supported, and every kind of result can be reached", () => {
     const states = reachable(record("RGT-01"));
-    expect(states.filter((r) => markOf(deriveStatus(r)) === "full")).toHaveLength(1);
-    expect(new Set(states.map((r) => markOf(deriveStatus(r))))).toEqual(new Set(["full", "fading", "gap", "open"]));
+    expect(states.filter((r) => kindOf(deriveStatus(r)) === "full")).toHaveLength(1);
+    expect(new Set(states.map((r) => kindOf(deriveStatus(r))))).toEqual(new Set(["full", "wait", "gap", "open"]));
     expect(new Set(states.map(reasonOf))).toEqual(
       new Set(["gap", "missing", "clarify", "answer", "none", "not-reviewed", "partial", "does-not-support", "review", "through"]),
     );
@@ -86,6 +87,14 @@ describe("the question panel's rules", () => {
     expect(withShown(r, "none").conclusion).toBe("pending");
   });
 
+  it("opens the conclusion again when what it was drawn from changes, and gives it back with the old values", () => {
+    const r = record("RGT-01");
+    for (const a of ["partial", "no", "unknown"] as const) expect(reopened(withAnswer(r, a), r).conclusion, a).toBe("pending");
+    const supported = reopened(withShown(r, "supports"), r);
+    expect(deriveStatus(supported)).not.toBe(deriveStatus(r));
+    expect(reopened(withShown(supported, "does-not-support"), r).conclusion).toBe("confirmed-gap");
+  });
+
   it("knows a trial from the record, and the way back", () => {
     const r = record("RGT-01");
     const trial = withShown(r, "none");
@@ -105,10 +114,44 @@ describe.each(LANGS)("landing copy, %s", (lang) => {
     expect(l.workflow[1]!.body).toContain("20");
     const limit = record("RGT-01").evidenceIds.flatMap((id) => seed.evidence.find((e) => e.id === id)!.sections);
     expect(limit.some((s) => (s.body as { en: string }).en.includes("45 days"))).toBe(true);
-    expect(l.howBody).toMatch(/30[^]*45/);
+    expect(l.claimBody).toContain("30");
+    expect(l.gapTitle).toContain("45");
+    expect(l.gapNote).toContain("30");
   });
 
   it("counts the open questions it is given", () => {
     expect(l.stepsBody(11)).toContain("11");
+    expect(l.withinTitle(11)).toContain("11");
+  });
+
+  it("describes every part of the story", () => {
+    expect(Object.keys(l.scenes)).toEqual(PARTS);
+  });
+
+  it("puts every open question into the plan once, the most urgent findings first", () => {
+    const { status, conclusion } = getDictionary(lang);
+    const data = stormData(seed, lang, { status, conclusion });
+    const open = QUESTIONS.flatMap((_, i) => (isOpen(kindOf(data.status[i]!)) ? [i] : []));
+    expect(data.steps.map((s) => s.question).sort((a, b) => a - b)).toEqual(open);
+    expect(data.steps.every((s) => s.label.length > 3)).toBe(true);
+    const rank = { high: 0, medium: 1, low: 2 };
+    const urgency = data.steps.map(({ question }) =>
+      Math.min(3, ...seed.findings.filter((f) => f.questionId === QUESTIONS[question]!.id && f.status !== "resolved" && f.type !== "not-applicable").map((f) => rank[f.priority])));
+    expect(urgency).toEqual([...urgency].sort((a, b) => a - b));
+  });
+});
+
+describe("the way through the story", () => {
+  it("gives each part the screen to itself, and rests each picture while its words are whole", () => {
+    PARTS.forEach((part, i) => {
+      const [from, there, leave, gone] = WORDS[part];
+      const [start, end] = STAYS[part];
+      expect(BEATS[part]).toBeGreaterThanOrEqual(Math.max(0, there));
+      expect(BEATS[part]).toBeLessThanOrEqual(leave);
+      if (i) expect(from).toBeGreaterThanOrEqual(start);
+      if (i) expect(STAYS[PARTS[i - 1]!][1]).toBe(start);
+      if (i < PARTS.length - 1) expect(gone).toBeLessThanOrEqual(end);
+    });
+    expect(STAYS.end[1]).toBe(LENGTH);
   });
 });

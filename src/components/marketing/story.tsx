@@ -1,159 +1,161 @@
 "use client";
 
-import { useMotionValue } from "motion/react";
 import Link from "next/link";
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { QUESTIONS } from "@/domain/questions";
+import { useCallback, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { QUESTIONS, TOPICS } from "@/domain/questions";
 import type { Response } from "@/domain/schema";
 import { useLang } from "@/i18n/provider";
-import { CASE, isFlagged, markOf, POSE, stillFor, type Mark, type SlabRecord, type Trial } from "./film/world";
+import { differs, reasonOf } from "./bench";
+import { faceOf, isOpen, kindOf, type Kind, type StormData } from "./film/storm-data";
+import { BEATS, FRAMES, LENGTH, STAYS, stillFile, type Part, type StillName } from "./film/storm-path";
 import { useMedia } from "./motion";
 import { QuestionPanel } from "./question-panel";
-import { FlowStill, Scene } from "./scene";
+import { RecordPages } from "./record-pages";
+import { Scene } from "./scene";
 import { useKeepPlace } from "./use-place";
 import { useSmoothJumps } from "./use-smooth-jumps";
-import { useStage } from "./use-stage";
+import { useStage, type Phase } from "./use-stage";
 import "./story.css";
 
-/** The same condition as in story.css. Where it does not hold, every panel is normal content with its own still. */
+/** The same condition as in story.css. Where it does not hold, the parts follow each other, each with its own still. */
 const PINNED = "(scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 600px)";
+/** Full screens with stills, for visitors who want no motion. */
+const COMPOSED = "screen and (prefers-reduced-motion: reduce) and (min-height: 600px)";
 
-/**
- * The five ways a line can end, drawn small. Shape carries the meaning, colour only repeats it.
- * Arabic is drawn from the right: mirroring with a transform makes browsers stall on the first paint.
- */
-function LineKey({ mark }: { mark: Mark }) {
+/** One picture per part, in the window shape that fits best. Only the first is fetched before it is needed. */
+function Still({ name, first, eager }: { name: StillName; first: boolean; eager: boolean }) {
   const { lang } = useLang();
-  const bar = (x: number, width: number, fill: string, opacity?: number) => (
-    <rect key={x} x={lang === "ar" ? 44 - x - width : x} y="3.75" width={width} height="2.5" fill={fill} opacity={opacity} />
-  );
+  const fallback = FRAMES.at(-1)!;
   return (
-    <svg viewBox="0 0 44 10" aria-hidden className="h-2.5 w-11 shrink-0 print:hidden">
-      {mark === "closed" ? bar(0, 44, "#ffeed5", 0.4) : bar(0, 20, "#ffeed5")}
-      {mark === "full" && bar(20, 24, "#8fd9be")}
-      {mark === "fading" && [22, 29, 36].map((x) => bar(x, x === 36 ? 2 : 4, "#8fd9be", 0.8))}
-      {mark === "gap" && <rect x={lang === "ar" ? 14 : 20} width="10" height="10" fill="#e3a23c" />}
-      {mark === "open" && <rect x={lang === "ar" ? 15 : 21} y="1" width="8" height="8" fill="none" stroke="#e3a23c" strokeWidth="2" />}
-    </svg>
+    <picture className="still">
+      {FRAMES.slice(0, -1).map((f) => <source key={f.name} media={f.media} srcSet={stillFile(lang, f.name, name)} width={f.width} height={f.height} />)}
+      <img src={stillFile(lang, fallback.name, name)} width={fallback.width} height={fallback.height} alt="" loading={first || eager ? "eager" : "lazy"} fetchPriority={first ? "high" : "low"} />
+    </picture>
   );
 }
 
-type PanelProps = {
-  id?: string;
-  pose: keyof typeof POSE;
-  /** Height in hundredths of the screen: the screen itself, plus the scrolling for which the panel holds. */
-  long: number;
-  /** The same on phones. */
-  short?: number;
-  heading: ReactNode;
-  children: ReactNode;
-  /** What the question shows, for the panel's own still. */
-  trial: Trial;
-  /** The part before this one shows the same picture and has described it already. */
-  described?: boolean;
-};
+type PartProps = { name: Part; id?: string; still?: StillName; eager: boolean; children: ReactNode; /** Drawn over the picture, under the words. */ over?: ReactNode };
 
-function Panel({ id, pose, long, short = long, heading, children, trial, described }: PanelProps) {
+function StoryPart({ name, id, still = name, eager, children, over }: PartProps) {
   const { t } = useLang();
+  const first = name === "hero";
+  const [from, to] = STAYS[name];
   return (
-    <div data-pose={POSE[pose]} className="panel" style={{ "--long": long, "--short": short } as CSSProperties}>
-      {/* Links lead here: the place where the words have come to rest. */}
-      <span id={id} className="panel-place" />
-      <div className="panel-box">
-        <div className="panel-copy">
-          {heading}
-          <div className="panel-rest">
-            {children}
-            {!described && <p className="sr-only">{t.landing.poses[pose]}</p>}
-          </div>
+    <div data-part={name} data-shown={first ? "" : undefined} className="part" style={{ "--from": from, "--to": to, "--at": BEATS[name] - from } as CSSProperties}>
+      {/* Links lead here: the place where picture and words are at rest. */}
+      <span id={id} className="part-place" />
+      <div className="part-box">
+        <Still name={still} first={first} eager={eager} />
+        {over}
+        <div className="words">
+          {children}
+          <p className="sr-only">{t.landing.scenes[name]}</p>
         </div>
-        <FlowStill name={stillFor(POSE[pose], trial)} />
       </div>
     </div>
   );
 }
 
-export function Story({ records, example }: { records: SlabRecord[]; example: Response }) {
+const TALLY: readonly [Kind, "supported" | "awaiting" | "gap" | "open" | "closed"][] = [
+  ["full", "supported"], ["wait", "awaiting"], ["gap", "gap"], ["open", "open"], ["na", "closed"],
+];
+
+export function Story({ data, example }: { data: StormData; example: Response }) {
   const { lang, t, tx } = useLang();
   const l = t.landing;
   const pinned = useMedia(PINNED);
-  const stage = useMotionValue(0);
+  const composed = useMedia(COMPOSED);
   const section = useRef<HTMLElement>(null);
-  useStage(section, stage, pinned);
+  const names = useRef<HTMLDivElement>(null);
+  const [phase, setPhase] = useState<Phase>("loading");
+  const [trial, setTrial] = useState(example);
+  const stage = useStage(section, pinned);
   useKeepPlace(PINNED);
   useSmoothJumps();
+  const onPhase = useCallback((next: Phase) => setPhase(next), []);
 
-  const marks = records.map((r) => markOf(r.status));
-  const own: Trial = { mark: marks[CASE]!, evidence: records[CASE]!.evidence };
-  const [trial, setTrial] = useState(own);
-  const count = (mark: Mark) => marks.filter((m) => m === mark).length;
-  const tally = [
-    ["full", l.tally.supported],
-    ["fading", l.tally.awaiting],
-    ["gap", l.tally.gap],
-    ["open", l.tally.open],
-    ["closed", l.tally.closed],
-  ] as const;
+  const changed = differs(trial, example);
+  const face = useMemo(
+    () => (changed ? faceOf(trial, t, lang, l.tryReasons[reasonOf(trial)]) : data.face),
+    [changed, trial, t, lang, l, data],
+  );
+  const kinds = data.status.map(kindOf);
+  const count = (kind: Kind) => kinds.filter((k) => k === kind).length;
+  const open = kinds.filter(isOpen).length;
+  const eager = phase === "stills";
+  // Without the live scene the pages are drawn in their places, exactly over the lists. Before that they are part of the still.
+  const redrawn = phase !== "live" && (changed || composed || phase === "stills");
 
   return (
-    <section ref={section} className="story on-dark">
-      <Scene records={records} stage={stage} pinned={pinned} own={own} trial={trial} />
+    <section ref={section} className="story on-dark" data-phase={phase} style={{ "--length": LENGTH } as CSSProperties}>
+      <i className="measure" aria-hidden />
+      <Scene data={data} face={face} stage={stage} pinned={pinned} names={names} onPhase={onPhase} />
 
-      <Panel id="top" pose="hall" long={120} short={115} trial={own} heading={<h1 className="story-hero">{l.heroTitle}</h1>}>
+      <StoryPart name="hero" id="top" eager={eager}>
+        <h1>{l.heroTitle}</h1>
         <p className="lead">{l.heroBody}</p>
-        <p className="story-maker">{l.heroMaker}</p>
         <div className="story-actions">
           <Link href={`/${lang}/demo`} className="button">{l.ctaPrimary}</Link>
           <a href="#how" className="text-link">{l.ctaSecondary}</a>
         </div>
-        <p className="story-note">{l.heroNote}</p>
-      </Panel>
+        <p className="fine">{l.heroMaker}</p>
+        <p className="fine">{l.heroNote}</p>
+      </StoryPart>
 
-      <Panel id="how" pose="question" long={110} trial={own} heading={<h2 className="story-title">{l.howTitle}</h2>}>
-        <p className="lead">{l.howBody}</p>
-        <p className="small">{l.howNote}</p>
-      </Panel>
+      <StoryPart name="word" eager={eager}>
+        <h2>{l.wordTitle}</h2>
+        <p className="lead">{l.wordBody}</p>
+      </StoryPart>
 
-      <Panel
-        id="example"
-        pose="question"
-        long={150}
-        short={135}
-        trial={trial}
-        described
-        heading={(
-          <div>
-            <h2 className="story-title">{l.tryTitle}</h2>
-            <p className="story-question">{tx(QUESTIONS[CASE]!.question)}</p>
-          </div>
-        )}
+      <StoryPart name="claim" id="how" eager={eager}>
+        <h2>{l.claimTitle}</h2>
+        <p className="lead">{l.claimBody}</p>
+      </StoryPart>
+
+      <StoryPart name="gap" eager={eager}>
+        <h2>{l.gapTitle}</h2>
+        <p className="lead">{l.gapBody}</p>
+        <p className="fine">{l.gapNote}</p>
+      </StoryPart>
+
+      <StoryPart name="record" id="example" eager={eager} still={redrawn ? "record-bare" : "record"} over={redrawn && <RecordPages data={data} face={face} />}>
+        <h2>{l.tryTitle}</h2>
+        <p className="story-question">{tx(QUESTIONS.find((q) => q.id === example.questionId)!.question)}</p>
+        <QuestionPanel record={example} trial={trial} onTrial={setTrial} />
+      </StoryPart>
+
+      <StoryPart
+        name="above"
+        id="all"
+        eager={eager}
+        over={<div ref={names} className="topic-names" aria-hidden>{TOPICS.map((topic) => <span key={topic.id}>{tx(topic.title)}</span>)}</div>}
       >
-        <QuestionPanel record={example} onTrial={setTrial} />
-      </Panel>
-
-      <Panel id="all" pose="twenty" long={140} short={125} trial={own} heading={<h2 className="story-title">{l.twentyTitle}</h2>}>
+        <h2>{l.twentyTitle}</h2>
         <p className="lead">{l.twentyBody}</p>
+        <p className="sr-only">{l.groups(TOPICS.map((topic) => tx(topic.title)))}</p>
         <ul className="story-key">
-          {tally.map(([mark, label]) => (
-            <li key={mark}>
-              <LineKey mark={mark} />
-              <span>{label}: {count(mark)}</span>
-            </li>
-          ))}
+          {TALLY.map(([kind, label]) => <li key={kind} data-kind={kind}><b>{count(kind)}</b> <span>{l.tally[label]}</span></li>)}
         </ul>
         <Link href={`/${lang}/demo/assessment`} className="text-link">{l.allQuestions}</Link>
-      </Panel>
+      </StoryPart>
 
-      <Panel pose="steps" long={120} short={115} trial={own} heading={<h2 className="story-title">{l.stepsTitle}</h2>}>
-        <p className="lead">{l.stepsBody(marks.filter(isFlagged).length)}</p>
-      </Panel>
+      <StoryPart name="within" eager={eager}>
+        <h2>{l.withinTitle(open)}</h2>
+      </StoryPart>
 
-      <Panel pose="door" long={100} trial={own} heading={<h2 className="story-title">{l.closingTitle}</h2>}>
+      <StoryPart name="plan" eager={eager}>
+        <h2>{l.stepsTitle}</h2>
+        <p className="lead">{l.stepsBody(open)}</p>
+        <ol>{data.steps.map((step) => <li key={step.question}>{step.label}</li>)}</ol>
+      </StoryPart>
+
+      <StoryPart name="end" eager={eager}>
+        <h2>{l.closingTitle}</h2>
         <p className="lead">{l.closingBody}</p>
         <div className="story-actions">
           <Link href={`/${lang}/demo`} className="button">{l.ctaPrimary}</Link>
         </div>
-      </Panel>
+      </StoryPart>
     </section>
   );
 }

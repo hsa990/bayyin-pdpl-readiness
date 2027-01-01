@@ -6,14 +6,14 @@ A bilingual (English and Arabic) readiness assessment for the Saudi Personal Dat
 
 This is a functional portfolio demo and an educational tool. It is not legal advice, an official audit or a certification of compliance. The organization in it, Namaa Commerce, is invented, as are its people, documents and findings.
 
-![Landing page: a dark hall of twenty glass slabs, one per question, lit through slits in the wall](docs/screenshots/landing.png)
+![Landing page: hundreds of loose compliance papers fly through the dark around a bright light](docs/screenshots/landing.png)
 
 | Dashboard | Assessment |
 | --- | --- |
 | ![Dashboard](docs/screenshots/dashboard.png) | ![One question with its answer, evidence and review](docs/screenshots/assessment.png) |
 | **All 20 questions, seen from above** | **Arabic, right to left** |
-| ![Light forms twenty lines on the floor, and lines with open questions stop at an amber mark](docs/screenshots/gaps.png) | ![Arabic dashboard](docs/screenshots/dashboard-ar.png) |
-| ![One question turns amber and stops the light, because its document does not support the answer](docs/screenshots/bench.png) | |
+| ![Twenty stacks of paper in a ring, grouped by topic. Stacks that still need work are amber](docs/screenshots/gaps.png) | ![Arabic dashboard](docs/screenshots/dashboard-ar.png) |
+| ![Three pages side by side: the answer says 30 days, the procedure says 45, and the review is stamped as a confirmed gap](docs/screenshots/bench.png) | |
 
 ## What you can do
 
@@ -64,10 +64,10 @@ tests, e2e      Unit tests and browser tests
 ```
 
 - The dashboard, report preview and PDF read the same report model and metrics, so they cannot disagree.
-- The landing page is one live 3D scene, not a video. Each of the 20 glass slabs is a real question from the demo data, and light passes all the way through a slab only when the answer, its evidence and the review agree. Seen from above, each question is a line on the floor, and those still open stop at an amber mark. Scrolling moves the camera, and selecting a slab opens its question. Visitors can change one record on the page and see where its light stops. That trial is never saved.
-- The floor, walls, light, reflections and glass are calculated in shaders in [`src/components/marketing/film`](src/components/marketing/film), so there are no model files to download.
-- The first picture a visitor sees is a still drawn by the same renderer. The live scene replaces it only when it is ready and the page is at rest, over a matching picture. Without WebGL, with reduced motion, with data saver on, or on devices with little memory or few processor cores, the stills stay and carry the same information. `node scripts/stills.mjs` draws them again after a change to the scene, and a unit test fails if they are out of date.
-- The scene draws only while it is on screen and lowers its own quality if frames run slow. A button on it pauses everything that moves by itself.
+- The landing page is one live 3D scene, not a video. A storm of compliance papers settles into the company's record: the sheets form the word بيّن, one answer is laid beside the procedure that contradicts it, and the papers land as 20 stacks, one per question in the demo data. Those that still need work are amber, and they become the steps of the plan. Scrolling moves the camera. Visitors can change one record on the page and see its three pages change. That trial is never saved.
+- The sheets, light, floor and steps are drawn by the code in [`src/components/marketing/film`](src/components/marketing/film), so there are no model files to download.
+- The scene has two amounts of work: one for a graphics card, and a lighter one for browsers that draw on the processor. Both show the same story. The scene draws fewer pixels if frames run slow, stops while it is off screen or nothing changes, and has a button that pauses everything that moves by itself.
+- The first picture a visitor sees is a still of the scene's own first frame, and the live scene opens under it. Without WebGL, with reduced motion, with data saver on or without JavaScript, every part of the story has its own still and the same text. `node scripts/stills.mjs` draws the stills again after a change to the scene, and a unit test fails if they are out of date.
 - The product name lives in one place, [`src/lib/site.ts`](src/lib/site.ts). It is a working name whose legal availability has not been checked.
 
 ### Data and persistence
@@ -102,19 +102,23 @@ npm run test:e2e                 # needs the production build above
 
 To test a deployment, set `E2E_BASE_URL` to its address before running `npm run test:e2e`.
 
-The browser tests cover the full workflow from answer to exported PDF and reset, import and file rejection, automated WCAG A and AA checks with axe on every page in both languages, overflow at four widths, reduced motion, missing WebGL, a lost graphics context, no JavaScript, the pause button and the interactive record on the landing page. Automated checks find only some accessibility problems. No assistive technology testing has been done.
+The browser tests cover the full workflow from answer to exported PDF and reset, import and file rejection, automated WCAG A and AA checks with axe on every page in both languages, overflow at four widths, reduced motion, missing WebGL, a lost graphics context, no JavaScript, the pause button and the interactive record on the landing page. They also compare the live scene with its stills, and check that resizing never empties it and that it stays sharp while the pointer moves or a list changes the record. Automated checks find only some accessibility problems. No assistive technology testing has been done.
 
 ## Measured performance
 
-Median of three loads of the live site on 30 December 2026, from one computer with a dedicated graphics card. These are lab measurements, not Lighthouse scores or field data.
+One computer, Chrome, lab measurements. These are not Lighthouse scores or field data, and no real phone was measured.
 
-| Page | First and largest contentful paint | Layout shift | Blocking time | Transferred |
-| --- | --- | --- | --- | --- |
-| Landing, desktop, 3D on | 0.5 s / 0.5 s | 0 | 0 ms | 852 KB |
-| Landing, phone size, 4x slower CPU, 1.6 Mbps, 3D on | 1.7 s / 1.7 s | 0 | 330 ms | 768 KB |
-| Dashboard, desktop | 0.6 s / 0.7 s | 0 | 0 ms | 598 KB |
+The landing page was measured on 1 January 2027 from a local production build without network delay, while other programs kept the processor busy. Loads are medians of five in a fresh browser profile.
 
-On that computer the live scene took over from the still about 2.4 to 3 seconds after opening. Scrolling it at 1920x1080 then held about 179 frames a second, and the longest frame took 22 ms. In a freshly started browser, a few frames in the first second take 100 to 330 ms.
+| Landing page | First and largest contentful paint | 3D scene live after | Layout shift | Blocking time | Scrolling |
+| --- | --- | --- | --- | --- | --- |
+| 2560x1249, drawn by the processor | 0.2 s | 0.8 s | 0 | about 150 ms | 40 to 62 frames a second |
+| 2560x1249, dedicated graphics card | 0.6 s | 0.9 s | 0 | about 350 ms | 157 to 180 frames a second |
+| 390x844, drawn by the processor | 0.1 s | 0.7 s | 0 | about 100 ms | 87 to 177 frames a second |
+
+Most of the blocking time with a graphics card is one task, in which Chrome starts WebGL for the first time.
+
+The page transfers about 900 KB on a desktop window and 750 KB at phone size. The dashboard, measured on the live site on 30 December 2026, painted after 0.6 to 0.7 s, without layout shift or blocking time, and transferred 598 KB.
 
 ## Limitations
 

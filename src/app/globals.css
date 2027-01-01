@@ -46,9 +46,6 @@
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-/* Copy beside the picture. The opposite of TALL in film/world.ts. */
-@custom-variant wide (@media (min-width: 1024px) and (aspect-ratio > 3/2));
-
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
@@ -97,7 +94,7 @@
 
 @layer base {
   :root {
-    /* The hall and the reading sections share one left edge on every screen width. */
+    /* Header, reading sections and footer share one edge. story.css sets a wider one for the landing page. */
     --gutter: max(5rem, calc((100vw - 82rem) / 2));
     --edge: 1.5rem;
   }
@@ -111,7 +108,7 @@
       --edge: var(--gutter);
     }
   }
-  /* The landing header scrolls away, so nothing covers the place a link jumps to. */
+  /* Each part of the landing page leaves room for the header itself, so links lead to its exact top. */
   html:has([data-landing]) {
     scroll-padding-top: 0;
   }
@@ -124,13 +121,6 @@
   }
   html[data-scroll-behavior="smooth"] {
     scroll-behavior: smooth;
-  }
-  /* On large screens the landing page grows as a whole, instead of leaving half the hall behind a margin. */
-  @media (min-width: 96rem) {
-    html:has([data-landing]) {
-      font-size: clamp(1rem, 0.5rem + 0.5208vw, 1.5rem);
-      --gutter: max(5rem, calc((100vw - 96rem) / 2));
-    }
   }
 }
 

@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { TALL } from "./film/world";
 
 type Place = { at: number; through: number; pinned: boolean };
 
@@ -9,13 +8,13 @@ type Place = { at: number; through: number; pinned: boolean };
  */
 export function useKeepPlace(pinnedQuery: string) {
   useEffect(() => {
-    const [pinned, stacked] = [window.matchMedia(pinnedQuery), window.matchMedia(TALL)];
+    const pinned = window.matchMedia(pinnedQuery);
     // On touch screens the address bar changes the height during a scroll, and that must not move the page.
     const mouse = window.matchMedia("(pointer: fine)");
-    const layoutNow = () => [pinned.matches, stacked.matches, document.documentElement.clientWidth, mouse.matches && window.innerHeight].join();
+    const layoutNow = () => [pinned.matches, document.documentElement.clientWidth, mouse.matches && window.innerHeight].join();
     /** Where every part comes to rest, in the order of the page. */
     const starts = () => [
-      ...[...document.querySelectorAll("main :is(.panel-place, section[id])")].map((el) => el.getBoundingClientRect().top + window.scrollY),
+      ...[...document.querySelectorAll("main :is(.part-place, section[id])")].map((el) => el.getBoundingClientRect().top + window.scrollY),
       document.documentElement.scrollHeight,
     ];
 
@@ -60,12 +59,10 @@ export function useKeepPlace(pinnedQuery: string) {
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", check);
     pinned.addEventListener("change", check);
-    stacked.addEventListener("change", check);
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", check);
       pinned.removeEventListener("change", check);
-      stacked.removeEventListener("change", check);
     };
   }, [pinnedQuery]);
 }

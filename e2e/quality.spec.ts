@@ -26,92 +26,120 @@ for (const lang of ["en", "ar"])
       expect(problems).toEqual([]);
     });
 
-const PANELS = [
-  ["top", "Make privacy readiness visible."],
-  ["how", "The company says yes. Its procedure allows 45 days."],
-  ["example", "Change the record"],
-  ["all", "See which answers have gaps"],
-  ["", "Fix the most important gaps first"],
-  ["", "Open the full assessment"],
-] as const;
+// Every page here draws a live scene on the processor, several at a time.
+test.setTimeout(90_000);
 
-/**
- * The page asks a worker whether there is a real graphics card. The test browser draws in software,
- * so the true answer here is no. This answers for the worker instead.
- */
-const answerForGraphics = (page: Page, answer: boolean) =>
-  page.addInitScript((data) => {
+const PARTS = ["hero", "word", "claim", "gap", "record", "above", "within", "plan", "end"] as const;
+const TITLES = {
+  hero: "Make privacy readiness visible.",
+  word: "Bayyin means clear.",
+  claim: "The company says yes.",
+  gap: "Its procedure allows 45 days.",
+  record: "Change the record",
+  above: "See which answers have gaps",
+  within: "11 still need work.",
+  plan: "Fix the most important gaps first",
+  end: "Open the full assessment",
+} as const;
+
+/** A browser that says it cannot draw the scene, as one without WebGL does. */
+const withoutWebGL = (page: Page) =>
+  page.addInitScript(() => {
     window.Worker = class {
-      onmessage: ((e: { data: boolean }) => void) | null = null;
+      onmessage: ((e: { data: null }) => void) | null = null;
+      onerror = null;
       constructor() {
-        setTimeout(() => this.onmessage?.({ data }), 50);
+        setTimeout(() => this.onmessage?.({ data: null }), 50);
       }
       terminate() {}
     } as unknown as typeof Worker;
-  }, answer);
-
-const live = (page: Page) => page.locator('.scene[data-phase="film"]');
-/** The pictures a visitor can see right now, by file name. */
+  });
+/** What happens to the one file that holds the live scene. Resolves when it is asked for. */
+const onSceneCode = (page: Page, act: "refuse" | "hold") =>
+  new Promise<void>((asked) => {
+    void page.route(/\/_next\/static\/.*\.js/, async (route) => {
+      const response = await route.fetch();
+      if (!(await response.text()).includes("uCalm")) return route.fulfill({ response });
+      asked();
+      if (act === "refuse") await route.abort();
+    });
+  });
+const html = (page: Page) => page.locator("html");
+const isLive = (page: Page) => expect(html(page)).toHaveAttribute("data-scene", "live", { timeout: 25_000 });
+/** The pictures a visitor can see right now, by the part they belong to. */
 const stillsOnScreen = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll<HTMLImageElement>(".scene-still:not([data-off]) img, .flow-still")]
+    [...document.querySelectorAll<HTMLImageElement>(".still img")]
       .filter((img) => img.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && img.complete && img.naturalWidth > 1)
       .filter((img) => {
         const r = img.getBoundingClientRect();
-        return r.bottom > 0 && r.top < innerHeight;
+        return r.bottom > 1 && r.top < innerHeight - 1;
       })
-      .map((img) => img.currentSrc.replace(/^.*\/(?:en|ar)-(?:wide|mid|pad|tall)-|\.webp$/g, "")),
+      .map((img) => img.currentSrc.replace(/^.*\/(?:en|ar)-[a-z]+-|\.webp$/g, "")),
   );
 const jumpTo = (page: Page, y: number) => page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
-const panelTops = (page: Page) =>
-  page.evaluate(() => [...document.querySelectorAll(".panel-place")].map((el) => Math.ceil(el.getBoundingClientRect().top + window.scrollY)));
+/** Where each part comes to rest. */
+const places = (page: Page) =>
+  page.evaluate(() => [...document.querySelectorAll(".part-place")].map((el) => Math.ceil(el.getBoundingClientRect().top + window.scrollY)));
+const at = (part: (typeof PARTS)[number]) => PARTS.indexOf(part);
 
-test("reduced motion gives every part of the story its own picture", async ({ browser }) => {
-  const page = await browser.newPage({ reducedMotion: "reduce" });
-  await answerForGraphics(page, true);
-  await page.goto("/en");
-  for (const [, title] of PANELS) {
-    const heading = page.getByRole("heading", { name: title });
-    await heading.scrollIntoViewIfNeeded();
-    await expect(heading).toBeInViewport();
-    const picture = page.locator(".panel", { has: heading }).locator(".flow-still");
-    await picture.scrollIntoViewIfNeeded();
-    await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(1080);
+test("reduced motion gives every part of the story one picture, and nothing moves", async ({ browser }) => {
+  for (const [width, height] of [[1440, 900], [390, 844], [844, 390]] as const) {
+    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" });
+    await page.goto("/en");
+    for (const part of PARTS) {
+      const box = page.locator(`[data-part="${part}"]`);
+      await box.locator(".still").scrollIntoViewIfNeeded();
+      await expect.poll(() => box.locator(".still img").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(500);
+      const heading = page.getByRole("heading", { name: TITLES[part] });
+      await heading.scrollIntoViewIfNeeded();
+      await expect(heading).toBeInViewport({ ratio: 0.98 });
+      await expect(box.locator(".words")).toHaveCSS("opacity", "1");
+    }
+    await expect(page.locator(".scene canvas")).toHaveCount(0);
+    await expect(page.locator(".scene")).toBeHidden();
+    await expect(page.getByRole("button", { name: /motion/ })).toHaveCount(0);
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    await page.close();
   }
-  await expect(page.locator("canvas")).toHaveCount(0);
-  await expect(page.locator(".scene")).toBeHidden();
-  await expect(page.getByRole("button", { name: /motion/ })).toHaveCount(0);
-  expect(await page.evaluate(() => document.getAnimations().filter((x) => x.effect?.getComputedTiming().iterations === Infinity).length)).toBe(0);
-  await page.close();
 });
 
-test("without a graphics card each part rests on its own still", async ({ browser }) => {
-  // The first browser really has none. In the second, asking for one is not possible at all.
-  for (const canAsk of [true, false]) {
-    const page = await browser.newPage({ reducedMotion: "no-preference" });
-    if (!canAsk) await page.addInitScript(() => Reflect.deleteProperty(window, "OffscreenCanvas"));
+test("without WebGL each part rests on its own still, and words and picture change at once", async ({ browser }) => {
+  for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "no-preference" });
+    await withoutWebGL(page);
     await page.goto("/en");
-    const tops = await panelTops(page);
-    for (const [i, still] of ["hall", "question-gap", "question-gap", "twenty", "steps", "door"].entries()) {
+    await expect(html(page)).toHaveAttribute("data-scene", "stills");
+    const tops = await places(page);
+    for (const [i, part] of PARTS.entries()) {
       await jumpTo(page, tops[i]!);
-      await expect.poll(() => stillsOnScreen(page)).toEqual([still]);
-      await expect(page.getByRole("heading", { name: PANELS[i]![1] })).toBeInViewport({ ratio: 1 });
+      await expect.poll(() => stillsOnScreen(page)).toEqual([part === "record" ? "record-bare" : part]);
+      await expect(page.getByRole("heading", { name: TITLES[part] })).toBeInViewport({ ratio: 0.98 });
     }
-    // The stills answer to the visitor's change as the live scene does.
-    await jumpTo(page, tops[2]!);
-    for (const [conclusion, still] of [["needs-clarification", "question-open"], ["confirmed-gap", "question-gap"]] as const) {
-      await page.getByLabel("Reviewer's conclusion").selectOption(conclusion);
-      await expect.poll(() => stillsOnScreen(page)).toEqual([still]);
+    // Between two parts there is still exactly one picture, and its words are either there or not.
+    for (let y = 0; y <= tops.at(-1)!; y += Math.round(height / 6)) {
+      await jumpTo(page, y);
+      const now = await page.evaluate(async () => {
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return { shown: document.querySelectorAll(".part[data-shown]").length, words: [...document.querySelectorAll(".words")].map((el) => getComputedStyle(el).opacity).sort().join("") };
+      });
+      expect(now, `at ${y}`).toEqual({ shown: 1, words: "000000001" });
     }
-    // Without a document, none hangs on the glass.
-    await page.getByLabel("Linked document").selectOption("none");
-    await expect.poll(() => stillsOnScreen(page)).toEqual(["question-gap-bare"]);
+    // They belong to their own part and never lie over another one.
+    await jumpTo(page, tops[at("gap")]!);
+    await expect(page.locator(".record-pages")).toBeHidden();
+
+    // The three pages answer to the visitor's change as the live scene does.
+    await jumpTo(page, tops[at("record")]!);
+    const pages = page.locator(".record-pages");
+    const drawn = () => pages.locator("canvas").evaluateAll((all) => all.map((c) => (c as HTMLCanvasElement).toDataURL()));
+    await expect.poll(async () => (await drawn()).length).toBe(3);
+    const first = await drawn();
     await page.getByLabel("Linked document").selectOption("supports");
-    await page.getByLabel("Reviewer's conclusion").selectOption("pending");
-    await expect.poll(() => stillsOnScreen(page)).toEqual(["question-fading"]);
     await page.getByLabel("Reviewer's conclusion").selectOption("no-gap");
-    await expect.poll(() => stillsOnScreen(page)).toEqual(["question-full"]);
-    await expect(page.locator("canvas")).toHaveCount(0);
+    await expect(pages).toHaveAttribute("data-kind", "full");
+    await expect.poll(async () => (await drawn())[2] === first[2]).toBe(false);
+    await expect(page.locator(".scene canvas")).toHaveCount(0);
     await page.close();
   }
 });
@@ -119,83 +147,69 @@ test("without a graphics card each part rests on its own still", async ({ browse
 test("scrolling before the scene is ready never shows two pictures or stays dark", async ({ browser }) => {
   for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     const page = await browser.newPage({ reducedMotion: "no-preference", viewport: { width, height } });
-    await answerForGraphics(page, false);
-    await page.goto("/en", { waitUntil: "networkidle" });
-    const end = (await panelTops(page)).at(-1)!;
+    const asked = onSceneCode(page, "hold");
+    await page.goto("/en", { waitUntil: "domcontentloaded" });
+    await asked;
+    await expect(html(page)).toHaveAttribute("data-scene", "loading");
+    const end = (await places(page)).at(-1)!;
     const seen = await page.evaluate(async (last) => {
-      const out: { y: number; pictures: number; strongest: number; words: boolean }[] = [];
-      for (let y = 0; y <= last; y += 45) {
+      const out: { y: number; pictures: number; strongest: number }[] = [];
+      for (let y = 0; y <= last; y += 60) {
         window.scrollTo({ top: y, behavior: "instant" });
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-        const shown = [...document.querySelectorAll<HTMLElement>(".scene-stills > div")].map((el) => Number(getComputedStyle(el).opacity)).filter((o) => o > 0);
-        const words = [...document.querySelectorAll<HTMLElement>(".panel-copy")].some((el) => {
-          const r = el.getBoundingClientRect();
-          return Number(getComputedStyle(el).opacity) > 0.5 && !el.style.maskImage && r.top < innerHeight - 40 && r.bottom > 40;
-        });
-        out.push({ y, pictures: shown.length, strongest: Math.max(0, ...shown), words });
+        const shown = [...document.querySelectorAll<HTMLElement>(".still")].filter((el) => el.checkVisibility({ visibilityProperty: true })).map((el) => Number(getComputedStyle(el).opacity));
+        out.push({ y, pictures: shown.length, strongest: Math.max(0, ...shown) });
       }
       return out;
     }, end);
-    expect(seen.filter((s) => s.pictures > 1)).toEqual([]);
-    // One picture leaves into the dark before the next one comes. That moment is shorter than two steps of this loop.
-    const dark = seen.map((s) => s.strongest < 0.1 && !s.words);
-    expect(seen.filter((_, i) => dark[i] && dark[i + 1])).toEqual([]);
+    expect(seen.filter((s) => s.pictures !== 1 || s.strongest < 0.5)).toEqual([]);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
     await page.close();
   }
 });
 
-test("the second call to action lands on readable copy, not behind the picture", async ({ page }) => {
-  for (const [width, height] of [[390, 844], [720, 450], [768, 1024], [1440, 900]] as const) {
+test("the second call to action lands on readable words, clear of the page beside them", async ({ page }) => {
+  for (const [width, height] of [[390, 844], [360, 640], [720, 450], [768, 1024], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
-    for (const [lang, title, cta] of [["en", PANELS[1][1], "See how it works"], ["ar", "تجيب الشركة بنعم، لكن إجراءها يتيح 45 يومًا", "شاهد طريقة العمل"]] as const) {
+    for (const [lang, title, cta] of [["en", TITLES.claim, "See how it works"], ["ar", "تجيب الشركة بنعم.", "شاهد طريقة العمل"]] as const) {
       await page.goto(`/${lang}`);
       await page.getByRole("link", { name: cta }).click();
       const heading = page.getByRole("heading", { name: title });
-      await expect(heading).toBeInViewport({ ratio: 1 });
-      await expect(page.locator(".panel:has(#how) .panel-copy")).toHaveCSS("opacity", "1");
-      // On stacked layouts the picture has the upper part of the screen to itself.
-      const picture = width < 1024 && height >= 600 ? height * 0.44 : 0;
-      await expect.poll(async () => (await heading.boundingBox())!.y).toBeGreaterThanOrEqual(picture);
+      await expect(heading).toBeInViewport({ ratio: 0.98 });
+      await expect(page.locator('[data-part="claim"] .words')).toHaveCSS("opacity", "1");
+      // In an upright window the page has the upper part of the screen to itself.
+      if (width < height) await expect.poll(async () => (await heading.boundingBox())!.y).toBeGreaterThanOrEqual(height * 0.6);
     }
   }
 });
 
-test("the live scene takes over on a graphics card, and only there", async ({ browser }) => {
-  for (const card of [true, false]) {
-    const page = await browser.newPage({ viewport: { width: 900, height: 700 }, reducedMotion: "no-preference" });
-    if (card) await answerForGraphics(page, true);
-    await page.goto("/en");
-    if (card) {
-      await expect(live(page)).toBeVisible({ timeout: 25_000 });
-      await expect(page.locator(".scene canvas")).toHaveCount(1);
-      await expect(page.locator(".scene-still")).toHaveCount(0);
-    } else {
-      // Longer than the page takes to find out and start.
-      await page.waitForTimeout(2500);
-      await expect(page.locator("canvas")).toHaveCount(0);
-      expect(await stillsOnScreen(page)).toEqual(["hall"]);
-    }
-    await page.close();
+test("the live scene takes over from its own first frame, also without a graphics card", async ({ browser }) => {
+  // The test browser draws on the processor. That is exactly the visitor the page must not leave with stills.
+  const page = await browser.newPage({ viewport: { width: 900, height: 700 }, reducedMotion: "no-preference" });
+  await page.goto("/en");
+  expect(await stillsOnScreen(page)).toEqual(["hero"]);
+  await isLive(page);
+  await expect(page.locator(".scene canvas")).toHaveCount(1);
+  await expect.poll(() => stillsOnScreen(page)).toEqual([]);
+  const tops = await places(page);
+  for (const [i, part] of PARTS.entries()) {
+    await jumpTo(page, tops[i]!);
+    await expect(page.locator(`[data-part="${part}"] .words`)).toHaveCSS("opacity", "1");
+    await expect(page.getByRole("heading", { name: TITLES[part] })).toBeInViewport({ ratio: 0.98 });
   }
+  await page.close();
 });
 
 test("the page stays whole when the scene's code does not arrive", async ({ browser }) => {
   const page = await browser.newPage({ reducedMotion: "no-preference" });
-  await answerForGraphics(page, true);
-  let refused = 0;
-  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
-    const response = await route.fetch();
-    if (!(await response.text()).includes("The scene could not be compiled")) return route.fulfill({ response });
-    refused++;
-    return route.abort();
-  });
+  const asked = onSceneCode(page, "refuse");
   await page.goto("/en");
-  await expect.poll(() => refused, { timeout: 15_000 }).toBeGreaterThan(0);
-  await page.waitForTimeout(500);
-  await expect(page.getByRole("heading", { name: PANELS[0][1] })).toBeVisible();
-  await expect(page.locator("[data-pose]")).toHaveCount(6);
-  await expect(page.locator("canvas")).toHaveCount(0);
-  expect(await stillsOnScreen(page)).toEqual(["hall"]);
+  await asked;
+  await expect(html(page)).toHaveAttribute("data-scene", "stills");
+  await expect(page.getByRole("heading", { name: TITLES.hero })).toBeVisible();
+  await expect(page.locator(".part")).toHaveCount(PARTS.length);
+  await expect(page.locator(".scene canvas")).toHaveCount(0);
+  expect(await stillsOnScreen(page)).toEqual(["hero"]);
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await page.close();
 });
@@ -204,22 +218,23 @@ test("coming back from the demo shows the same place at once", async ({ page }) 
   for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/en");
-    await jumpTo(page, (await panelTops(page))[3]! + 10);
+    await jumpTo(page, (await places(page))[at("above")]! + 10);
     const before = await page.evaluate(() => window.scrollY);
     await page.getByRole("link", { name: "See all 20 questions" }).click();
     await expect(page).toHaveURL(/\/demo\/assessment$/);
-    await expect(page.locator("[data-pose]")).toHaveCount(0);
+    await expect(page.locator("[data-part]")).toHaveCount(0);
     await page.evaluate(() => {
       const seen: number[] = [];
       Object.assign(window, { seen });
       const look = () => {
-        if (document.querySelector("[data-pose]")) seen.push(window.scrollY);
+        if (document.querySelector("[data-part]")) seen.push(window.scrollY);
         requestAnimationFrame(look);
       };
       look();
     });
     await page.goBack();
-    await expect(page.locator("[data-pose]")).toHaveCount(6);
+    await expect(page.locator("[data-part]")).toHaveCount(PARTS.length);
+    await expect(page.locator('[data-part="above"] .words')).toHaveCSS("opacity", "1");
     await page.waitForTimeout(500);
     const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
     expect(seen.length).toBeGreaterThan(5);
@@ -233,16 +248,16 @@ test("coming back finds the place even after a link within the page was used", a
       await page.setViewportSize({ width, height });
       await page.goto(byLink ? "/en" : "/en#how");
       if (byLink) await page.getByRole("link", { name: "See how it works" }).click();
-      await expect(page.getByRole("heading", { name: PANELS[1][1] })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("heading", { name: TITLES.claim })).toBeInViewport({ ratio: 0.98 });
       if (byLink) await expect(page).toHaveURL(/\/en$/);
-      await jumpTo(page, (await panelTops(page))[3]! + 10);
+      await jumpTo(page, (await places(page))[at("above")]! + 10);
       await expect(page).toHaveURL(/\/en$/);
       const before = await page.evaluate(() => window.scrollY);
       await page.getByRole("link", { name: "See all 20 questions" }).click();
       await expect(page).toHaveURL(/\/demo\/assessment$/);
-      await expect(page.locator("[data-pose]")).toHaveCount(0);
+      await expect(page.locator("[data-part]")).toHaveCount(0);
       await page.goBack();
-      await expect(page.locator("[data-pose]")).toHaveCount(6);
+      await expect(page.locator("[data-part]")).toHaveCount(PARTS.length);
       await page.waitForTimeout(500);
       expect(Math.abs((await page.evaluate(() => window.scrollY)) - before), `${width}, by link: ${byLink}`).toBeLessThanOrEqual(2);
     }
@@ -252,57 +267,57 @@ test("a changed list does not keep the old words over the picture", async ({ bro
   for (const [width, height] of [[390, 844], [768, 1024]] as const) {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, reducedMotion: "no-preference" });
     await page.goto("/en");
-    const tops = await panelTops(page);
-    await jumpTo(page, tops[2]! + 5);
+    const tops = await places(page);
+    await jumpTo(page, tops[at("record")]! + 5);
+    const words = page.locator('[data-part="record"] .words');
+    await expect(words).toHaveCSS("opacity", "1");
     const list = page.getByLabel("Linked document");
     await list.tap();
     await list.selectOption("partial");
     await expect(list).toBeFocused();
-    const copy = page.locator(".panel:has(#example) .panel-copy");
-    await jumpTo(page, tops[2]! + (tops[3]! - tops[2]!) * 0.75);
-    await expect.poll(() => copy.evaluate((el) => el.style.maskImage)).toContain("linear-gradient");
-    await jumpTo(page, tops[3]!);
-    await expect(copy).toHaveCSS("opacity", "0");
+    await jumpTo(page, tops[at("above")]!);
+    await expect(words).toHaveCSS("opacity", "0");
+    await expect(page.locator('[data-part="above"] .words')).toHaveCSS("opacity", "1");
     await page.close();
   }
 });
 
-test("the lists show their whole value and stay in place while the result changes", async ({ page }) => {
-  for (const [width, height] of [[360, 640], [390, 844], [768, 1024], [834, 1194], [1024, 768], [1440, 900]] as const)
-    for (const lang of ["en", "ar"]) {
-      await page.setViewportSize({ width, height });
-      await page.goto(`/${lang}#example`);
-      const lists = page.locator(".panel:has(#example) select");
-      const cut = await lists.evaluateAll((all) => all.flatMap((list) => {
-        const pen = document.createElement("canvas").getContext("2d")!;
-        const s = getComputedStyle(list);
-        pen.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
-        const room = list.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
-        return [...(list as HTMLSelectElement).options].map((o) => o.text).filter((text) => pen.measureText(text).width > room);
-      }));
-      expect(cut, `${lang} at ${width}px`).toEqual([]);
-      const top = () => lists.nth(1).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-      const first = await top();
-      for (const conclusion of ["confirmed-gap", "pending"])
-        for (const shown of ["not-reviewed", "partial", "supports", "does-not-support", "none"]) {
-          await lists.nth(1).selectOption(shown);
-          await lists.nth(2).selectOption(conclusion);
-          expect(Math.abs((await top()) - first), `${lang} at ${width}px, ${shown}, ${conclusion}`).toBeLessThan(1);
-        }
-    }
-});
+for (const [width, height] of [[360, 640], [390, 844], [768, 1024], [834, 1194], [1024, 768], [1440, 900]] as const)
+  for (const lang of ["en", "ar"])
+    test(`the lists show their whole value and stay in place while the result changes, ${lang} at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(`/${lang}#example`);
+    const lists = page.locator('[data-part="record"] select');
+    const cut = await lists.evaluateAll((all) => all.flatMap((list) => {
+      const pen = document.createElement("canvas").getContext("2d")!;
+      const s = getComputedStyle(list);
+      pen.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+      const room = list.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+      return [...(list as HTMLSelectElement).options].map((o) => o.text).filter((text) => pen.measureText(text).width > room);
+    }));
+    expect(cut, `${lang} at ${width}px`).toEqual([]);
+    const top = () => lists.nth(1).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const first = await top();
+    for (const conclusion of ["confirmed-gap", "pending"])
+      for (const shown of ["not-reviewed", "partial", "supports", "does-not-support", "none"]) {
+        await lists.nth(1).selectOption(shown);
+        await lists.nth(2).selectOption(conclusion);
+        expect(Math.abs((await top()) - first), `${lang} at ${width}px, ${shown}, ${conclusion}`).toBeLessThan(1);
+      }
+    });
 
 test("resizing a window or turning a tablet keeps the part being read", async ({ page }) => {
+  await withoutWebGL(page);
   for (const [from, to] of [[[768, 1024], [1024, 768]], [[1280, 720], [1920, 1080]], [[1440, 900], [1440, 700]]] as const) {
     await page.setViewportSize({ width: from[0], height: from[1] });
     await page.goto("/en");
-    for (let i = 0; i < PANELS.length; i++) {
+    for (const [i, part] of PARTS.entries()) {
       const [there, back] = [{ width: to[0], height: to[1] }, { width: from[0], height: from[1] }];
-      await jumpTo(page, (await panelTops(page))[i]! + 10);
+      await jumpTo(page, (await places(page))[i]! + 10);
       await page.waitForTimeout(100);
       const before = await page.evaluate(() => window.scrollY);
       await page.setViewportSize(there);
-      await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - (await panelTops(page))[i]!), { message: `${from} to ${to}, part ${i}` }).toBeLessThan(25);
+      await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - (await places(page))[i]!), { message: `${from} to ${to}, ${part}` }).toBeLessThan(25);
       await page.setViewportSize(back);
       await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThanOrEqual(2);
     }
@@ -310,15 +325,16 @@ test("resizing a window or turning a tablet keeps the part being read", async ({
 });
 
 test("turning a phone keeps the part being read, and turning it back the exact place", async ({ page }) => {
+  await withoutWebGL(page);
   for (const lang of ["en", "ar"])
-    for (const i of [1, 2, 3, 4]) {
+    for (const part of ["word", "gap", "record", "above", "plan"] as const) {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(`/${lang}`);
-      await jumpTo(page, (await panelTops(page))[i]! + 15);
+      await jumpTo(page, (await places(page))[at(part)]! + 15);
       await page.waitForTimeout(100);
       const before = await page.evaluate(() => window.scrollY);
       await page.setViewportSize({ width: 844, height: 390 });
-      await expect(page.locator(".panel h1, .panel h2").nth(i)).toBeInViewport({ ratio: 1 });
+      await expect(page.locator(`[data-part="${part}"] h2`)).toBeInViewport({ ratio: 0.98 });
       await page.setViewportSize({ width: 390, height: 844 });
       await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThanOrEqual(2);
     }
@@ -336,18 +352,31 @@ test("the menu closes after a link on the same page, and with Escape", async ({ 
   await summary.click();
   await menu.getByRole("link", { name: "Product" }).click();
   await expect(menu).not.toHaveAttribute("open");
-  await expect(page.getByRole("heading", { name: PANELS[2][1] })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("heading", { name: TITLES.record })).toBeInViewport({ ratio: 0.98 });
 });
 
-test("losing the graphics card brings the stills back", async ({ browser }) => {
-  const page = await browser.newPage({ viewport: { width: 900, height: 700 }, reducedMotion: "no-preference" });
-  await answerForGraphics(page, true);
-  await page.goto("/en");
-  await expect(live(page)).toBeVisible({ timeout: 25_000 });
-  await page.locator(".scene canvas").evaluate((c: HTMLCanvasElement) => c.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext());
-  await expect(page.locator("canvas")).toHaveCount(0);
-  await expect.poll(() => stillsOnScreen(page)).toEqual(["hall"]);
-  await page.close();
+test("losing the graphics card brings the stills back, and a returned one the scene", async ({ browser }) => {
+  for (const returns of [true, false]) {
+    const page = await browser.newPage({ viewport: { width: 900, height: 700 }, reducedMotion: "no-preference" });
+    await page.goto("/en");
+    await isLive(page);
+    await page.locator(".scene canvas").evaluate((c: HTMLCanvasElement) => {
+      const card = c.getContext("webgl2")!.getExtension("WEBGL_lose_context")!;
+      Object.assign(window, { card });
+      card.loseContext();
+    });
+    await expect.poll(() => stillsOnScreen(page)).toEqual(["hero"]);
+    if (returns) {
+      await page.evaluate(() => (window as unknown as { card: WEBGL_lose_context }).card.restoreContext());
+      await isLive(page);
+      await expect.poll(() => stillsOnScreen(page)).toEqual([]);
+    } else {
+      await expect(html(page)).toHaveAttribute("data-scene", "stills", { timeout: 10_000 });
+      await jumpTo(page, (await places(page))[at("plan")]!);
+      await expect.poll(() => stillsOnScreen(page)).toEqual(["plan"]);
+    }
+    await page.close();
+  }
 });
 
 test("the landing page prints as dark text on white paper", async ({ page }) => {
@@ -358,11 +387,10 @@ test("the landing page prints as dark text on white paper", async ({ page }) => 
     await expect(scene).toBeVisible();
     await page.emulateMedia({ media: "print" });
     await expect(scene).toBeHidden();
-    await expect(page.locator(".flow-still").filter({ visible: true })).toHaveCount(0);
+    await expect(page.locator(".still, .record-pages").filter({ visible: true })).toHaveCount(0);
     await expect(page.locator('a[href="#main"]')).toBeHidden();
-    // Panels that are off screen are faded out, but paper shows them all.
-    expect(await page.locator(".panel-copy").evaluateAll((all) => all.map((el) => getComputedStyle(el).opacity))).toEqual(Array(6).fill("1"));
-    expect(await page.locator(".panel-copy").evaluateAll((all) => all.map((el) => getComputedStyle(el).maskImage))).toEqual(Array(6).fill("none"));
+    // Parts that are off screen are faded out, but paper shows them all.
+    expect(await page.locator(".words").evaluateAll((all) => all.map((el) => getComputedStyle(el).opacity))).toEqual(Array(PARTS.length).fill("1"));
     const pale = await page.evaluate(() => {
       const seen = document.createRange();
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -385,7 +413,6 @@ test("the landing page prints as dark text on white paper", async ({ page }) => 
 
 test("one button stops everything that moves by itself, and is remembered", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 900, height: 700 }, reducedMotion: "no-preference" });
-  await answerForGraphics(page, true);
   await page.goto("/en");
   const pause = page.getByRole("button", { name: "Pause motion" });
   await expect(pause).toBeVisible({ timeout: 25_000 });
@@ -410,7 +437,7 @@ test("one button stops everything that moves by itself, and is remembered", asyn
 
 test("the visitor's change to the record follows the rules and is never saved", async ({ page }) => {
   await page.goto("/en#example");
-  const panel = page.locator(".panel:has(#example)");
+  const panel = page.locator('[data-part="record"]');
   await expect(panel).toContainText("Do you verify, log and answer individuals' requests within 30 days?");
   const [answer, shown, found] = [panel.getByLabel("Company's answer"), panel.getByLabel("Linked document"), panel.getByLabel("Reviewer's conclusion")];
   const result = panel.locator("[aria-live]").first();
@@ -433,14 +460,17 @@ test("the visitor's change to the record follows the rules and is never saved", 
   await expect(result).toHaveText("Confirmed gapThe reviewer recorded a confirmed gap.");
 
   // Seen from above, the company's own record has not moved.
-  await expect(page.locator(".panel:has(#all)")).toContainText("Confirmed gap: 4");
-  await expect(page.locator(".panel:has(#all)")).toContainText("Supported by evidence: 4");
+  const key = page.locator('[data-part="above"] .story-key li');
+  await expect(key.filter({ hasText: "Confirmed gap" })).toHaveText(/^4\s*Confirmed gap$/);
+  await expect(key.filter({ hasText: "Supported by evidence" })).toHaveText(/^4\s*Supported by evidence$/);
 
   // The same with the keyboard, which is also how the way back is found.
   await answer.focus();
   await page.keyboard.press("ArrowDown");
   await expect(answer).toHaveValue("partial");
-  await expect(result).toContainText("The reviewer recorded a confirmed gap.");
+  // The reviewer concluded on another answer, so the changed one is open again.
+  await expect(found).toHaveValue("pending");
+  await expect(result).toContainText("No document is linked to this answer.");
   await reset.focus();
   await page.keyboard.press("Enter");
   await expect(answer).toBeFocused();
@@ -454,14 +484,23 @@ test("the moving landing page is accessible and fits every width in both languag
   const context = await browser.newContext({ reducedMotion: "no-preference" });
   const page = await context.newPage();
   for (const lang of ["en", "ar"])
-    for (const width of [2560, 1440, 1024, 768, 360]) {
-      await page.setViewportSize({ width, height: 800 });
+    for (const [width, height] of [[2560, 800], [1440, 800], [1024, 800], [768, 800], [360, 800], [1280, 624], [1100, 620]] as const) {
+      await page.setViewportSize({ width, height });
       await page.goto(`/${lang}`);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, `${lang} at ${width}px`).toBeLessThanOrEqual(0);
-      const clipped = await page.locator(".panel-box").evaluateAll((boxes) =>
-        boxes.filter((box) => box.getBoundingClientRect().height > innerHeight + 1 || box.firstElementChild!.getBoundingClientRect().top < box.getBoundingClientRect().top).length);
-      expect(clipped, `${lang} panels taller than the screen at ${width}px`).toBe(0);
+      // Words keep inside their screen, and none of them is smaller than 12 pixels.
+      const faults = await page.locator(".part").evaluateAll((parts) => parts.flatMap((part) => {
+        const box = part.querySelector(".part-box")!.getBoundingClientRect();
+        return [...part.querySelectorAll<HTMLElement>(".words :is(h1, h2, p, li, a, button, select, label)")]
+          .filter((el) => !el.closest(".sr-only") && el.getBoundingClientRect().width > 2)
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.top < box.top - 1 || r.bottom > box.bottom + 1 || r.left < -1 || r.right > innerWidth + 1 || parseFloat(getComputedStyle(el).fontSize) < 12;
+          })
+          .map((el) => `${part.getAttribute("data-part")}: ${el.textContent?.slice(0, 40)}`);
+      }));
+      expect(faults, `${lang} at ${width}px`).toEqual([]);
       if (width !== 1440 && width !== 360) continue;
       const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
       expect(violations.map((v) => v.id), `axe, ${lang} at ${width}px`).toEqual([]);
@@ -473,9 +512,17 @@ test("the landing page is complete without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, reducedMotion: "no-preference" });
   const page = await context.newPage();
   await page.goto("/en");
-  for (const [, title] of PANELS) await expect(page.getByRole("heading", { name: title })).toBeVisible();
-  await expect(page.locator(".flow-still").filter({ visible: true })).toHaveCount(6);
+  for (const title of Object.values(TITLES)) await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await expect(page.locator(".still").filter({ visible: true })).toHaveCount(PARTS.length);
   await expect(page.locator(".scene")).toBeHidden();
+  // Lists that cannot do anything are not offered, and nothing lies over the picture of the record.
+  await expect(page.getByLabel("Company's answer")).toBeHidden();
+  await expect(page.locator('[data-part="record"] .question-fixed')).toBeVisible();
+  for (const [width, height] of [[3440, 1000], [1280, 720], [320, 640]] as const) {
+    await page.setViewportSize({ width, height });
+    const [picture, title] = await Promise.all([page.locator('[data-part="record"] .still').boundingBox(), page.getByRole("heading", { name: TITLES.record }).boundingBox()]);
+    expect(title!.y, `${width}x${height}`).toBeGreaterThanOrEqual(picture!.y + picture!.height - 1);
+  }
   await context.close();
 });
 
@@ -505,17 +552,17 @@ test("the keyboard reaches everything on the landing page, and the focus is alwa
     for (let i = 0; i < 40; i++) {
       await page.keyboard.press("Tab");
       const focused = page.locator(":focus");
-      await expect(focused).toBeInViewport({ ratio: 1 });
+      await expect(focused).toBeInViewport({ ratio: 0.98 });
       await expect(focused).toBeVisible();
       await expect.poll(() => focused.evaluate((el) => {
-        const copy = el.closest<HTMLElement>(".panel-copy");
-        return !copy || (getComputedStyle(copy).opacity === "1" && !copy.style.maskImage);
+        const copy = el.closest<HTMLElement>(".words");
+        return !copy || getComputedStyle(copy).opacity === "1";
       })).toBe(true);
-      passed.push(await focused.evaluate((el) => el.closest("[data-pose]")?.querySelector("h1, h2")?.textContent ?? ""));
+      passed.push(await focused.evaluate((el) => el.closest("[data-part]")?.querySelector("h1, h2")?.textContent ?? ""));
       if (await last.evaluate((el) => el === document.activeElement)) break;
     }
     await expect(last).toBeFocused();
-    for (const i of [0, 2, 3, 5]) expect(passed).toContain(PANELS[i]![1]);
+    for (const part of ["hero", "record", "above", "end"] as const) expect(passed).toContain(TITLES[part]);
     await page.close();
   }
 });

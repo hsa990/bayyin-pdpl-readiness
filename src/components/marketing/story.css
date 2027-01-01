@@ -1,258 +1,386 @@
+/*
+ * The landing page: nine pictures, edge to edge, with the words set into the empty part of each.
+ * Pinned, one live picture stands behind them all. Otherwise each part brings its own still.
+ * Window shapes as in film/storm-path.ts: tall is narrower than high, mid is under 3:2, wide is the rest.
+ */
+@layer base {
+  :root { --night: #0e1a1f; --day: #f4f0e7; --sheet: #f4ecdc; --dim: #cdd5d1; --open: #f0a93a; --full: #8fd9be; }
+  html:has([data-landing]) { --edge: clamp(1.25rem, 3.4vw, 5.5rem); --gutter: var(--edge); }
+}
+
 @layer components {
-  .story { position: relative; background: var(--color-ink); color: var(--color-paper); }
+  .story { position: relative; background: var(--night); color: var(--sheet); }
+  .measure { position: absolute; top: 0; width: 0; height: 100svh; visibility: hidden; }
 
   /* Words. Arabic letters join, so they are never tracked, and they need more height. */
-  .story-hero, .story-title { font-family: var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
-  .story-hero { font-size: 2.375rem; font-weight: 300; line-height: 1.08; }
-  .story-title { max-width: 11em; font-size: 1.875rem; font-weight: 400; line-height: 1.15; }
-  html[lang="ar"] :is(.story-hero, .story-title) { letter-spacing: 0; }
-  html[lang="ar"] .story-hero { line-height: 1.35; }
-  html[lang="ar"] .story-title { line-height: 1.4; }
-  .lead { font-size: 1.125rem; line-height: 1.5; color: var(--color-fog); }
-  html[lang="ar"] .lead { line-height: 1.7; }
-  .small, .story-note { font-size: 0.875rem; line-height: 1.55; color: var(--color-fog); }
-  html[lang="ar"] :is(.small, .story-note) { line-height: 1.75; }
-  .small { margin-top: 0.75rem; }
+  .story :is(h1, h2), .after h2, .result { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.035em; line-height: 1; text-wrap: balance; }
+  html[lang="ar"] :is(.story h1, .story h2, .after h2, .result) { letter-spacing: 0; line-height: 1.28; }
+  .lead { margin-top: 1.05em; font-size: clamp(1rem, min(1.02vw, 2.1svh), 1.625rem); line-height: 1.5; }
+  html[lang="ar"] .lead { margin-top: 0.7em; line-height: 1.75; }
+  .question-fixed { margin: 0 auto; font-size: 1rem; line-height: 1.5; text-align: center; }
+  .fine { margin-top: 0.35em; font-size: clamp(0.8125rem, min(0.72vw, 1.5svh), 1.125rem); line-height: 1.5; color: var(--dim); }
+  html[lang="ar"] .fine { line-height: 1.75; }
+  .story-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.75rem; margin-block: 1.5rem 1.25rem; }
 
   .button {
-    display: inline-flex; align-items: center; min-height: 3.25rem; padding-inline: 1.375rem;
-    border-radius: var(--radius-md); background: var(--color-mint); color: var(--color-ink);
-    font-size: 1.0625rem; font-weight: 500; transition: background-color 150ms;
+    display: inline-flex; align-items: center; min-height: 3.25rem; padding: 0.7em 1.5em; border-radius: 3px;
+    background: var(--sheet); color: var(--night); font-size: clamp(1.0625rem, min(1vw, 2.1svh), 1.5rem); font-weight: 500; transition: background-color 150ms;
   }
   .button:hover { background: var(--color-white); }
   .text-link {
-    display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 1.0625rem;
-    text-decoration: underline; text-decoration-color: var(--color-fog); text-underline-offset: 0.4em; transition: text-decoration-color 150ms;
+    display: inline-flex; align-items: center; min-height: 2.75rem; font-size: clamp(1rem, 1vw, 1.5rem);
+    text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.4em; transition: text-decoration-thickness 150ms;
   }
-  .text-link:hover { text-decoration-color: var(--color-mint); }
+  .text-link:hover { text-decoration-thickness: 2px; }
   /* Breaking the line around joined letters holds the page up for a tenth of a second. Set lower, it stays clear of them. */
   html[lang="ar"] .text-link { text-decoration-skip-ink: none; text-underline-offset: 0.5em; }
 
-  .panel-copy { max-width: 29rem; }
-  .panel-rest { margin-top: 0.75rem; }
-  .story-question { margin-top: 0.5rem; line-height: 1.4; }
-  html[lang="ar"] .story-question { line-height: 1.6; }
-  .story-maker { margin-top: 0.75rem; text-wrap: wrap; }
-  .story-note { display: none; }
-  .story-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin-top: 1.25rem; }
-  .story-key { margin-block: 0.75rem 0.25rem; font-size: 1.0625rem; }
-  .story-key li { display: flex; align-items: center; gap: 0.875rem; }
+  .story ol { margin-top: 1.2em; padding-inline-start: 1.6em; list-style: decimal; font-size: clamp(0.875rem, min(0.86vw, 1.76svh), 1.3125rem); line-height: 1.6; color: var(--dim); }
+  .story-key { margin-block: 0.75rem; font-size: clamp(0.9375rem, min(1vw, 2.05svh), 1.5625rem); line-height: 1.5; }
+  .story-key li { display: flex; align-items: baseline; gap: 0.7em; }
+  .story-key b { min-width: 1.1em; font-family: var(--font-display); font-size: 1.5em; font-weight: 500; line-height: 1.25; text-align: end; }
+  .story :is([data-kind="gap"], [data-kind="open"]) :is(b, .result) { color: var(--open); }
+  .story [data-kind="full"] :is(b, .result) { color: var(--full); }
+  .story li[data-kind="na"] b { color: #a3afae; }
+
+  .question label { display: block; margin-bottom: 0.4em; font-size: clamp(0.875rem, min(0.85vw, 1.75svh), 1.3125rem); line-height: 1.35; color: var(--dim); }
   .choice {
-    appearance: none; height: 3rem; padding-inline: 0.625rem 2rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23b4c2c4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
-    background-repeat: no-repeat; background-size: 1rem; background-position: right 0.625rem center;
+    appearance: none; width: 100%; min-width: 0; min-height: 2.875rem; padding: 0.55em 2.25rem 0.55em 0.75rem; border: 1.5px solid #8b9a98; border-radius: 3px;
+    background: #14242a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23cdd5d1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 1rem;
+    color: var(--sheet); font-size: clamp(1rem, min(1vw, 2.05svh), 1.5rem); font-weight: 500; line-height: 1.4; color-scheme: dark;
   }
-  [dir="rtl"] .choice { background-position-x: 0.625rem; }
-  @media (min-width: 48rem) {
-    .choice { padding-inline: 0.875rem 2.5rem; background-position-x: right 0.875rem; }
-    [dir="rtl"] .choice { background-position-x: 0.875rem; }
-  }
+  [dir="rtl"] .choice { padding-inline: 0.75rem 2.25rem; background-position-x: 0.75rem; }
   @media (forced-colors: active) {
     .choice { appearance: auto; background-image: none; }
+    .site-header :is(.scene-switch, summary) { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; forced-color-adjust: none; }
   }
+  .result { font-size: clamp(1.75rem, min(2.5vw, 5.2svh), 4.5rem); line-height: 1.15; }
+  .reason { margin-top: 0.3em; font-size: clamp(1rem, min(1vw, 2.05svh), 1.5rem); line-height: 1.5; }
+  .question-way .fine { margin: 0; }
 
-  .panel { --hold: var(--long); position: relative; }
-  .panel-place { position: absolute; top: 0; }
-  @media (max-width: 767px) {
-    .panel { --hold: var(--short); }
+  /* Neither pinned nor high enough for a composed picture: a still, and the words under it. */
+  .scene-track, .topic-names { display: none; }
+  .part-place { position: absolute; top: 0; }
+  .part, .part-box { position: relative; }
+  .still { display: block; }
+  /* Links in the header stay readable over any sheet of paper. The shade lies under the words, so it never dims them. */
+  .scene::after, .part[data-part="hero"] .still::after {
+    content: ""; position: absolute; inset: 0 0 auto; height: 12rem; pointer-events: none;
+    background: linear-gradient(rgb(9 17 20 / 0.8), rgb(9 17 20 / 0.74) 4.5rem, rgb(9 17 20 / 0.36) 7.5rem, transparent);
   }
-
-  /* Not pinned: normal content, each part with its own still. */
-  .scene-track { display: none; }
-  .panel-box { display: grid; gap: 2rem; padding: 3rem var(--edge); }
-  .panel[data-pose="0"] .panel-box { padding-top: 7rem; }
-  .flow-still { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: 50% 0; border-radius: var(--radius-sm); }
-  @media (min-width: 48rem) {
-    .panel-box { grid-template-columns: minmax(0, 29rem) minmax(0, 1fr); align-items: center; gap: 4rem; }
+  .still img { width: 100%; height: 100%; object-fit: cover; }
+  .words { padding: 1.5rem var(--edge) 3rem; }
+  .words :is(h1, h2) { font-size: clamp(2.25rem, 7vw, 4rem); }
+  .question-lists { display: grid; gap: 0.75rem 1rem; margin-top: 1.25rem; }
+  .question-result { margin-top: 1.25rem; }
+  @media (min-width: 40rem) {
+    .question-lists { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
   }
-}
-
-/* Wide: copy beside the picture. The query is the opposite of TALL in film/world.ts. */
-@media (min-width: 1024px) and (aspect-ratio > 3/2) {
-  @layer components {
-    .story-hero { font-size: clamp(3rem, 4.7vw, 4.5rem); }
-    .story-title { font-size: 2.75rem; }
-    .lead { font-size: 1.3125rem; }
-    .panel-rest { margin-top: 1.375rem; }
-    .story-question { margin-top: 1.125rem; font-size: 1.0625rem; }
-    .story-maker { margin-top: 1.25rem; }
-    .story-note { display: block; margin-top: 1.75rem; }
-    .story-actions { gap: 0.75rem 1.75rem; margin-top: 1.75rem; }
-    .story-key { margin-block: 1.5rem 0.75rem; }
-    .story-key li { padding-block: 0.1875rem; }
-  }
-}
-@media (min-width: 1024px) and (aspect-ratio > 3/2) and (max-height: 779px) {
-  @layer components {
-    .story-hero { font-size: 3rem; }
-    .story-title { font-size: 2.25rem; }
-    .lead { font-size: 1.125rem; }
-    .panel-rest { margin-top: 1rem; }
-    .story-question { margin-top: 0.75rem; }
-    .story-maker { margin-top: 0.75rem; }
-    .story-note { margin-top: 1rem; }
-    .story-actions { margin-top: 1.25rem; }
+  @media (max-height: 599px) {
+    .still { aspect-ratio: 16 / 9; max-height: 56svh; width: 100%; overflow: hidden; }
+    .record-pages { display: none; }
+    .part[data-part="end"] .words { background: var(--day); color: var(--night); }
+    .part[data-part="end"] .button { background: var(--night); color: var(--day); }
   }
 }
 
-/* Both hero links share one row on a phone. */
-@media (max-width: 767px) {
+/* ------------------------------------------------------------- composed: the words stand in the picture */
+@media screen and (min-height: 600px) {
   @layer components {
-    .story-actions { gap: 0.25rem 1rem; }
-    .story-actions > * { font-size: 1rem; }
-    .story-actions .button { padding-inline: 1.25rem; }
+    .story { --full-screen: 100svh; }
+    .part-box { height: var(--full-screen); overflow: clip; }
+    .still { position: absolute; inset: 0; }
+    .words { position: absolute; inset: 0 0 auto; height: 100svh; padding: 0; }
+    .part:is([data-part="hero"], [data-part="word"], [data-part="claim"], [data-part="gap"], [data-part="plan"], [data-part="end"]) .words { inset: auto; height: auto; }
+
+    .part[data-part="hero"] .words { inset-inline-start: var(--edge); top: auto; bottom: calc(var(--full-screen) - 100svh + clamp(1.25rem, 3.4svh, 3.75rem)); width: min(66vw, 150svh); }
+    .part[data-part="hero"] h1 { font-size: min(7.4vw, 15.5svh); line-height: 0.96; letter-spacing: -0.045em; }
+    html[lang="ar"] .part[data-part="hero"] h1 { font-size: min(6.6vw, 13.5svh); line-height: 1.22; letter-spacing: 0; }
+    .part[data-part="hero"] .lead { max-width: 36em; }
+    .part[data-part="hero"] .fine { max-width: 62em; }
+
+    .part[data-part="word"] .words { inset-inline-start: var(--edge); bottom: calc(var(--full-screen) - 100svh + clamp(1.75rem, 7svh, 7rem)); width: min(25vw, 60svh); }
+    .part[data-part="word"] h2 { font-size: min(4.6vw, 10.4svh); }
+
+    .part[data-part="claim"] .words { inset-inline-start: 57%; inset-block: 0 auto; width: min(38vw, 84svh); height: 100svh; display: flex; flex-direction: column; justify-content: center; }
+    .part[data-part="claim"] h2 { font-size: min(6.4vw, 14svh); }
+    .part[data-part="claim"] .lead { max-width: 30em; }
+
+    .part[data-part="gap"] .words { inset: 0 0 auto; margin-inline: auto; width: min(28.5vw, 70svh); height: 100svh; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+    .part[data-part="gap"] h2 { font-size: min(3.9vw, 9svh); }
+    .part[data-part="gap"] .fine { margin-top: 1em; }
+
+    /* The lists hang under the three pages. Their places are those of pagePlaces(). */
+    .story { --page: calc(var(--full-screen) * 0.3536); --gap: calc(var(--full-screen) * 0.0248); --pages-top: calc(var(--full-screen) * 0.185); --pages-end: calc(var(--full-screen) * 0.685); }
+    .record-grid { display: grid; grid-template-columns: repeat(3, var(--page)); gap: var(--gap); justify-content: center; align-items: end; margin: 0; }
+    .part[data-part="record"] h2 { position: absolute; inset: auto 0 calc(var(--full-screen) - var(--pages-top) + 2svh); text-align: center; font-size: min(3.8vw, 7svh); }
+    html[lang="ar"] .part[data-part="record"] h2 { font-size: min(3.3vw, 6svh); line-height: 1.2; }
+    .part[data-part="record"] .story-question { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .question { position: absolute; inset: calc(var(--pages-end) + 1.8svh) 0 auto; }
+    .question-result { width: calc(3 * var(--page) + 2 * var(--gap)); max-width: calc(100vw - 2 * var(--edge)); margin: clamp(0.5rem, 2svh, 2rem) auto 0; display: flex; align-items: start; justify-content: space-between; gap: 1rem 2rem; }
+    .question-way { flex: none; display: flex; flex-direction: column; align-items: end; text-align: end; }
+    .record-pages { position: absolute; inset: var(--pages-top) 0 auto; align-items: start; }
+    .record-pages i { display: block; aspect-ratio: 1100 / 1556; }
+    .record-pages canvas { display: block; width: 100%; height: 100%; }
+
+    .part[data-part="above"] .words { inset-inline: var(--edge) auto; width: min(25vw, 70svh); padding-block: 0 4svh; display: flex; flex-direction: column; align-items: start; }
+    /* The empty place above gives way when somebody needs wider spaced letters and lines. */
+    .part[data-part="above"] .words::before { content: ""; flex: 0 1 14svh; min-height: 5rem; }
+    html[lang="en"] .part[data-part="above"] h2 { margin-inline-end: -5vw; }
+    html[lang="en"] .part[data-part="plan"] h2 { margin-inline-end: -9vw; }
+    .part[data-part="above"] h2 { font-size: min(4.3vw, 9.6svh); }
+    .story-key { margin-block: auto 0.5rem; }
+
+    .part[data-part="within"] .words { inset: auto var(--edge) calc(var(--full-screen) - 100svh + clamp(1.5rem, 5.5svh, 5.5rem)); height: auto; }
+    .part[data-part="within"] h2 { font-size: min(7vw, 16svh); letter-spacing: -0.045em; }
+    html[lang="ar"] .part[data-part="within"] h2 { font-size: min(5.6vw, 13svh); letter-spacing: 0; }
+
+    .part[data-part="plan"] .words { inset-inline-start: var(--edge); top: 5rem; height: calc(100svh - 5.75rem); display: flex; flex-direction: column; width: min(31vw, 82svh); }
+    .part[data-part="plan"] .words::before { content: ""; flex: 0 1 calc(14svh - 5rem); }
+    /* The distance to a large title follows the title, not the small text under it. */
+    .part:is([data-part="claim"], [data-part="gap"], [data-part="above"], [data-part="plan"], [data-part="word"]) h2 { margin-bottom: 0.3em; }
+    html[lang="ar"] .part:is([data-part="claim"], [data-part="gap"], [data-part="above"], [data-part="plan"], [data-part="word"]) h2 { margin-bottom: 0.4em; }
+    .part h2 + .lead, html[lang="ar"] .part h2 + .lead { margin-top: 0; }
+    .part[data-part="plan"] h2 { font-size: min(4.6vw, 10.2svh); }
+
+    .part[data-part="end"] .words { inset: 12svh var(--edge) auto; text-align: center; color: var(--night); }
+    .part[data-part="end"] h2 { font-size: min(7.6vw, 16svh); letter-spacing: -0.045em; }
+    html[lang="ar"] .part[data-part="end"] h2 { letter-spacing: 0; }
+    html[lang="ar"] .part[data-part="end"] h2 + .lead { margin-top: 1.6em; }
+    .part[data-part="end"] h2 + .lead { margin-top: 1.05em; }
+    .part[data-part="end"] .lead { max-width: 38em; margin-inline: auto; }
+    .part[data-part="end"] .story-actions { justify-content: center; }
+    .part[data-part="end"] .button { background: var(--night); color: var(--day); }
+    .part[data-part="end"] .button:hover { background: #24383f; }
+    .part[data-part="end"] :focus-visible { outline-color: var(--night); }
   }
 }
-@media (max-width: 379px) {
+@media screen and (min-height: 600px) and (min-aspect-ratio: 1/1) and (max-aspect-ratio: 1499/1000) {
   @layer components {
-    .story-actions { column-gap: 0.75rem; }
-    .story-actions > * { font-size: 0.9375rem; }
-    .story-actions .button { padding-inline: 0.875rem; }
+    .part[data-part="claim"] .words { inset-inline-start: 56%; width: 40vw; }
+    .part[data-part="gap"] .words { inset: auto 0 calc(var(--full-screen) - 100svh + 4svh); height: auto; width: min(76vw, 46em); }
+    .part[data-part="gap"] h2 { font-size: 5.4vw; }
+    .part[data-part="gap"] .fine { margin-top: 0.35em; }
+    .part[data-part="above"] .words { width: 30vw; }
+    .part[data-part="word"] .words { width: 60vw; bottom: 5svh; }
+    /* Sheets fly behind this sentence. */
+    .part[data-part="word"] .words::before { content: ""; position: absolute; z-index: -1; inset-block: -2rem -5svh; inset-inline: calc(-1 * var(--edge)) -40vw; background: linear-gradient(transparent, rgb(9 17 20 / 0.66) 5rem); }
+    .part[data-part="plan"] .words { width: 36vw; }
+    .story { --page: calc(var(--full-screen) * 0.3253); --gap: calc(var(--full-screen) * 0.0228); --pages-top: calc(var(--full-screen) * 0.205); --pages-end: calc(var(--full-screen) * 0.665); }
   }
 }
-/* Short phones: tighter type, so the words stay below the picture. */
-@media (max-width: 767px) and (max-height: 719px) {
+@media screen and (min-height: 600px) and (max-aspect-ratio: 999/1000) {
   @layer components {
-    .story-hero { font-size: 2.125rem; }
-    .story-title { font-size: 1.5rem; }
-    .lead { font-size: 1.0625rem; }
-    .panel-rest { margin-top: 0.5rem; }
-    .story-question { margin-top: 0.25rem; font-size: 0.875rem; }
-    .story-maker { margin-top: 0.5rem; font-size: 0.875rem; }
-    .panel-rest .choice { height: 2.75rem; }
-    .story-actions { margin-top: 0.875rem; }
-    .story-key { margin-block: 0.5rem 0; font-size: 0.9375rem; line-height: 1.5; }
-    .small { margin-top: 0.5rem; }
+    .part[data-part="hero"] .words { width: auto; inset-inline: var(--edge); bottom: calc(var(--full-screen) - 100svh + 1.125rem); }
+    .part[data-part="hero"] h1 { font-size: min(13.4vw, 9.6svh); }
+    html[lang="ar"] .part[data-part="hero"] h1 { font-size: min(11.6vw, 8.2svh); }
+    .part[data-part="hero"] .story-actions { margin-block: 1rem 0.75rem; }
+    .part[data-part="word"] .words { width: auto; inset-inline: var(--edge); bottom: calc(var(--full-screen) - 91svh); text-align: center; }
+    .part[data-part="word"] h2 { font-size: 10.4vw; }
+    .part[data-part="claim"] .words { inset: auto var(--edge) calc(var(--full-screen) - 94svh); width: auto; height: auto; display: block; text-align: center; }
+    .part[data-part="claim"] h2 { font-size: min(11.4vw, 8svh); }
+    .part[data-part="claim"] .lead { margin-inline: auto; }
+    .part[data-part="gap"] .words { inset: 54svh var(--edge) auto; width: auto; height: auto; display: block; }
+    .part[data-part="gap"] h2 { font-size: min(9.6vw, 8svh); }
+
+    .story { --page-high: min(var(--full-screen) * 0.3, 42.71vw); --page: calc(var(--page-high) * 0.7071); --gap: calc(var(--page-high) * 0.0354); --pages-top: max(var(--full-screen) * 0.25 - var(--page-high) / 2, var(--full-screen) * 0.165); --pages-end: calc(var(--pages-top) + var(--page-high)); }
+    .part[data-part="record"] h2 { inset: auto 0 calc(var(--full-screen) - var(--pages-top) + 1svh); font-size: min(8.4vw, 5svh); }
+    html[lang="ar"] .part[data-part="record"] h2 { font-size: min(7.6vw, 4.6svh); }
+    .part[data-part="record"] .words { padding-inline: var(--edge); }
+    .part[data-part="record"] .story-question { position: static; width: auto; height: auto; clip-path: none; margin-top: calc(var(--pages-end) + 1rem); font-size: 1rem; line-height: 1.4; text-align: center; }
+    html[lang="ar"] .part[data-part="record"] .story-question { line-height: 1.6; }
+    .question { position: static; margin-top: clamp(0.5rem, 1.6svh, 1.5rem); }
+    .question-lists { grid-template-columns: minmax(0, 40rem); gap: 0.5rem; }
+    .question-lists > div { display: grid; grid-template-columns: 35% minmax(0, 1fr); align-items: center; gap: 0.625rem; }
+    .question label { margin: 0; }
+    .question-result { width: auto; max-width: 40rem; flex-direction: column; gap: 0.25rem; }
+    .reason { min-height: 2lh; }
+    .question-way { flex-direction: row-reverse; flex-wrap: wrap; align-items: center; justify-content: space-between; width: 100%; gap: 0 1rem; text-align: start; }
+
+    .part[data-part="above"] .words { width: auto; inset-inline: var(--edge); padding-block: 4.75rem 0.75rem; }
+    .part:is([data-part="above"], [data-part="plan"]) .words::before { content: none; }
+    html[lang="en"] .part:is([data-part="above"], [data-part="plan"]) h2 { margin-inline-end: 0; }
+    .part[data-part="above"] h2 { font-size: min(10vw, 7.4svh); }
+    .part:is([data-part="word"], [data-part="claim"], [data-part="gap"], [data-part="above"], [data-part="plan"]) h2, html[lang="ar"] .part:is([data-part="word"], [data-part="claim"], [data-part="gap"], [data-part="above"], [data-part="plan"]) h2 { margin-bottom: 0.25em; }
+    .story-key { line-height: 1.3; margin-block-end: 0; }
+    .part[data-part="within"] h2 { font-size: 11.6vw; }
+    html[lang="ar"] .part[data-part="within"] h2 { font-size: 10vw; }
+    .part[data-part="plan"] .words { display: block; height: auto; width: auto; inset-inline: var(--edge); top: auto; bottom: calc(var(--full-screen) - 98svh); }
+    .part[data-part="plan"] h2 { font-size: min(8.8vw, 6.2svh); }
+    .part[data-part="plan"] .lead { font-size: 0.9375rem; line-height: 1.4; }
+    .part[data-part="plan"] ol { margin-top: 0.6em; font-size: 0.8125rem; line-height: 1.42; }
+    .part[data-part="end"] h2 { font-size: 12.6vw; }
+  }
+}
+@media screen and (min-height: 600px) and (max-height: 719px) and (max-width: 767px) {
+  @layer components {
+    .part[data-part="hero"] .fine { font-size: 0.75rem; line-height: 1.4; }
+    /* The title reaches into the light here. */
+    .part[data-part="hero"] .words::before { content: ""; position: absolute; z-index: -1; inset: -4rem calc(-1 * var(--edge)) -1.125rem; background: linear-gradient(transparent, rgb(9 17 20 / 0.62) 4.5rem); }
+    .lead { font-size: 0.9375rem; line-height: 1.4; }
+    .part[data-part="record"] .story-question { font-size: 0.875rem; margin-top: calc(var(--pages-end) + 0.5rem); }
+    .choice { min-height: 2.75rem; padding-inline-end: 1.875rem; background-position-x: right 0.625rem; }
+    html[lang="ar"] .choice { background-position-x: 0.625rem; }
+    .question-lists > div { grid-template-columns: 32% minmax(0, 1fr); }
+    .result { font-size: 1.5rem; }
+    .part[data-part="claim"] .words { bottom: calc(var(--full-screen) - 97svh); }
+    .part[data-part="claim"] h2 { font-size: min(10.4vw, 6.4svh); }
+    .part[data-part="above"] h2 { font-size: min(8.6vw, 5.6svh); text-wrap: wrap; }
+    .part[data-part="above"] .lead, .story-key { font-size: 0.875rem; line-height: 1.35; }
+    .story-key b { font-size: 1.2em; line-height: 1.2; }
+    /* The steps and their list need the whole height here. The sentence stays in the page for screen readers. */
+    .part[data-part="plan"] .lead { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+    .part[data-part="plan"] ol { font-size: 0.75rem; }
+  }
+}
+/* A wide but low window, which is also a large one at twice the zoom. The whole plan has to fit. */
+@media screen and (min-height: 600px) and (max-height: 719px) and (min-aspect-ratio: 1/1) {
+  @layer components {
+    .part[data-part="plan"] .words { width: min(38vw, 90svh); }
+    .part[data-part="plan"] .words::before { content: none; }
+    .part[data-part="plan"] h2 { font-size: min(3.7vw, 7.6svh); }
+    .part[data-part="plan"] .lead { line-height: 1.4; }
+    .part[data-part="plan"] ol { margin-top: 0.7em; line-height: 1.5; }
+  }
+}
+/* Without scripts nobody can change the record, and nothing can keep its picture in line with the words. So one follows the other. */
+@media screen and (scripting: none) {
+  @layer components {
+    .question-lists { display: none; }
+  }
+}
+@media screen and (scripting: none) and (min-height: 600px) {
+  @layer components {
+    .part[data-part="record"] .part-box { height: auto; padding-bottom: 4rem; }
+    .part[data-part="record"] .words, .part[data-part="record"] .question, .part[data-part="record"] h2, html[lang="ar"] .part[data-part="record"] h2, .part[data-part="record"] .story-question { position: static; inset: auto; height: auto; width: auto; clip-path: none; text-align: center; }
+    .part[data-part="record"] .words { padding: 1.5rem var(--edge) 0; }
+    .part[data-part="record"] .story-question { margin: 0.75rem 0 1.25rem; font-size: clamp(1rem, 1.2vw, 1.5rem); }
+    .part[data-part="record"] .still { position: static; overflow: hidden; }
+    .part[data-part="record"] .still img { height: auto; margin-block: -5% -12%; }
+    .question-result { width: auto; max-width: 52rem; margin-top: 1.5rem; text-align: start; }
+  }
+}
+@media screen and (scripting: none) and (min-height: 600px) and (max-aspect-ratio: 999/1000) {
+  @layer components { .part[data-part="record"] .still img { margin-block: -14% -58%; } }
+}
+@media screen and (scripting: none) and (min-height: 600px) and (max-aspect-ratio: 3/5) {
+  @layer components { .part[data-part="record"] .still img { margin-block: -24% -115%; } }
+}
+/* The squarer an upright window, the lower the two pages reach. */
+@media screen and (min-height: 600px) and (max-aspect-ratio: 999/1000) and (min-aspect-ratio: 3/5) {
+  @layer components {
+    .part[data-part="gap"] .words { top: 60svh; }
+    .part[data-part="plan"] h2 { font-size: min(7vw, 4.4svh); }
+  }
+}
+/* Larger reading sizes for an upright tablet. */
+@media screen and (min-height: 600px) and (max-aspect-ratio: 999/1000) and (min-width: 700px) {
+  @layer components {
+    .lead, .part[data-part="plan"] .lead { font-size: 1.25rem; line-height: 1.45; max-width: 34em; }
+    .part[data-part="plan"] ol { font-size: 1.0625rem; }
+    .fine { font-size: 0.9375rem; }
   }
 }
 
-/* Pinned: one hall behind all panels. The query is repeated in story.tsx. */
+/* ------------------------------------------------------------- pinned: one live picture behind all parts. The query is repeated in story.tsx. */
 @media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 600px) {
   @layer components {
-    /*
-     * Stacked, the words of one part follow those of the last like normal text, so there is always something to read.
-     * A box is only as high as its words. It sticks to the bottom of the screen for the length of --still.
-     */
-    .panel { --still: calc((var(--hold) - 80) * 1svh); display: flex; flex-direction: column; pointer-events: none; }
-    .panel::before { content: ""; flex: 1 0 var(--still); }
-    .panel[data-pose="0"] { min-height: calc(100svh + var(--still)); }
-    /* The camera arrives a little after the words. See EARLY in use-stage.ts. */
-    .panel-place { top: auto; bottom: calc(var(--still) - 9svh); height: 100svh; }
-    .panel[data-pose="0"] .panel-place { inset-block: 0 auto; }
-    .panel[data-pose] .panel-box { position: sticky; bottom: 0; display: block; padding: 2.5rem var(--edge) 1.5rem; }
-    .panel[data-pose="3"] .panel-box { padding-bottom: 16svh; }
-    .panel[data-pose="4"] .panel-box { padding-bottom: 7svh; }
-    .panel-copy { pointer-events: auto; }
-    .flow-still { display: none; }
-
     /* The large viewport, so a phone's address bar never resizes the picture. */
+    .story { --full-screen: 100lvh; height: calc(var(--length) * 100svh + 100lvh); }
     .scene-track { display: block; position: absolute; inset: 0; }
-    .scene { position: sticky; top: 0; height: 100lvh; overflow: hidden; }
-    .scene-picture, .scene-stills, .scene-stills > div, .scene-still, .scene-film, .scene-shade { position: absolute; inset: 0; }
-    .scene-still img { width: 100%; height: 100%; object-fit: cover; object-position: var(--tall) 50%; }
-    .scene-still { transition: opacity 300ms linear; }
-    .scene-still[data-off] { opacity: 0; }
-    html[data-motion="pause"] .scene-still { transition: none; }
-    .scene[data-phase="ink"] .scene-stills { opacity: 0; transition: opacity 200ms linear; }
-    .scene-film { opacity: 0; }
-    .scene:is([data-phase="match"], [data-phase="rise"]) .scene-film { opacity: 1; transition: opacity 250ms linear; }
-    .scene[data-phase="film"] .scene-film { opacity: 1; }
+    .scene { position: sticky; top: 0; height: 100lvh; }
+    .scene-veil { position: sticky; top: 0; height: 0; }
+    .scene-veil canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100lvh; visibility: hidden; }
+    .scene canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
 
-    /* One still layer keeps the words readable. It never changes, so nothing repaints and still and film match. */
-    .scene-shade {
-      pointer-events: none;
-      background:
-        linear-gradient(to bottom, transparent calc(100% - 5svh), var(--color-ink)),
-        linear-gradient(to bottom, transparent 30svh, rgb(14 26 31 / 0.9) 44svh, rgb(14 26 31 / 0.94) 50svh);
+    .part { position: absolute; inset-inline: 0; top: calc(var(--from) * 100svh); height: calc((var(--to) - var(--from)) * 100svh + 100lvh); pointer-events: none; }
+    .part-place { top: calc(var(--at) * 100svh); }
+    .part-box { position: sticky; top: 0; }
+    .still { visibility: hidden; }
+    .part:not([data-part="end"]) .still::after {
+      content: ""; position: absolute; inset: 0 0 auto; height: 12rem;
+      background: linear-gradient(rgb(9 17 20 / 0.8), rgb(9 17 20 / 0.74) 4.5rem, rgb(9 17 20 / 0.36) 7.5rem, transparent);
     }
-    .scene-switch { position: absolute; z-index: 2; inset-inline-end: var(--edge); top: 5.5rem; }
-    .scene-label { display: none; }
+    .part[data-shown] .still { visibility: visible; }
+    .part:not([data-shown]) .record-pages { visibility: hidden; }
+    /* Live and still show the same picture at this moment, so the still can leave softly. */
+    .story[data-phase="live"] .still { visibility: hidden; opacity: 0 !important; transition: opacity 200ms linear, visibility 0s 200ms; }
+    .words { will-change: opacity; }
+    .part:not([data-part="hero"]) .words { opacity: 0; }
+    .words[data-active] { pointer-events: auto; }
+    .part[data-part="above"] .words[data-active], .part[data-part="record"] .words[data-active] { pointer-events: none; }
+    :is(.part[data-part="above"], .part[data-part="record"]) .words[data-active] > * { pointer-events: auto; }
+
+    .topic-names { display: block; position: absolute; inset: 0; direction: ltr; }
+    .topic-names span { position: absolute; left: 0; top: 0; width: max-content; font-size: clamp(0.8125rem, 0.92vw, 1.375rem); font-weight: 500; line-height: 1.25; opacity: 0; }
+    html[lang="ar"] .topic-names span { direction: rtl; line-height: 1.4; }
+    .story:not([data-phase="live"]) .topic-names { visibility: hidden; }
   }
 }
-/* The question needs every line that a short phone has. */
-@media screen and (max-width: 767px) and (min-height: 600px) and (max-height: 719px) {
+
+/* ------------------------------------------------------------- the header lies on the picture, and takes its light */
+@layer components {
+  .site-header { position: absolute; z-index: 20; inset: 0 0 auto; color: var(--sheet); font-size: clamp(1rem, 0.85vw, 1.3125rem); }
+  .site-header nav { min-height: 4.5rem; }
+  .site-mark { color: var(--full); }
+  .site-open { border-color: currentColor; }
+  .site-open:hover { background: var(--sheet); color: var(--night); }
+  .site-list { border-color: #8b9a98; background: var(--night); color: var(--sheet); }
+  .scene-switch { display: none; }
+  html[data-scene="live"] .site-header .scene-switch { display: grid; }
+  .scene-switch:hover { color: var(--full); }
+}
+@media screen {
   @layer components {
-    .panel[data-pose="1"] .panel-box { padding-bottom: 1rem; }
+    html[data-sky] .site-header { position: fixed; }
+    html:is([data-sky="day"], [data-sky="page"]) .site-header { color: var(--night); }
+    html:is([data-sky="day"], [data-sky="page"]) .scene::after { opacity: 0; }
+    html:is([data-sky="day"], [data-sky="page"]) :is(.site-mark, .scene-switch:hover) { color: var(--color-emerald); }
+    html:is([data-sky="day"], [data-sky="page"]) .site-open:hover { background: var(--night); color: var(--day); }
+    html:is([data-sky="day"], [data-sky="page"]) .site-header :focus-visible { outline-color: var(--night); }
+    /* Not quite opaque on purpose: without graphics acceleration, Chrome cuts the canvas wrongly when something opaque covers part of it. */
+    html[data-sky="page"] .site-header { background: color-mix(in srgb, var(--day) 99.6%, transparent); }
   }
 }
-/* On taller phones there is a dark band between the picture and the words. */
-@media (min-height: 720px) {
-  @layer components {
-    .scene .scene-switch { top: 42svh; }
+
+/* ------------------------------------------------------------- after the story: the same daylight, without a picture */
+@layer components {
+  .after { position: relative; background: var(--day); color: var(--night); }
+  .after :focus-visible { outline-color: var(--night); }
+  .after section { padding: clamp(4.5rem, 13svh, 9rem) var(--edge) 0; }
+  .after section:last-child { padding-bottom: clamp(3rem, 12svh, 9rem); }
+  @media (max-width: 47.99rem) {
+    .after section { padding-top: 5rem; }
+    .after section:first-child { padding-top: 5.5rem; }
+    .after section:last-child { padding-bottom: 3rem; }
   }
-}
-@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 600px) and (min-width: 768px) and ((max-width: 1023px) or (max-aspect-ratio: 3/2)) {
-  @layer components {
-    /* Stacked on a wider screen: heading at the start, the rest beside it. */
-    .panel-copy { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 3rem; }
-    .panel-rest { margin-top: 0; }
-    .panel[data-pose] .panel-box { padding-block: 0.75rem 3rem; }
-    .panel[data-pose="3"] .panel-box { padding-bottom: 16svh; }
-    .panel[data-pose="4"] .panel-box { padding-bottom: 7svh; }
-    .scene .scene-switch { top: 46svh; }
-    /* The page from above is larger here and reaches further down. */
-    .scene-shade {
-      background:
-        linear-gradient(to bottom, transparent calc(100% - 5svh), var(--color-ink)),
-        linear-gradient(to bottom, transparent 40svh, rgb(14 26 31 / 0.9) 54svh, rgb(14 26 31 / 0.94) 58svh);
-    }
-    .story-hero { font-size: 3rem; }
-    .story-title { font-size: 2.25rem; }
+  .after h2 { font-size: clamp(2.5rem, min(6vw, 12svh), 9rem); }
+  .workflow { display: grid; gap: 1rem; margin-top: 1.75rem; padding-top: 1.25rem; border-top: 2px solid var(--night); }
+  .workflow h3 { font-family: var(--font-display); font-size: clamp(1.25rem, 1.5vw, 2.25rem); font-weight: 500; line-height: 1.4; }
+  .workflow p { max-width: 34em; font-size: clamp(1rem, 1vw, 1.5rem); line-height: 1.5; }
+  .about { display: grid; gap: 1.5rem; }
+  .about div { max-width: 40em; font-size: clamp(1rem, 1.05vw, 1.625rem); line-height: 1.55; }
+  .about p + p { margin-top: 0.9em; }
+  .about .text-link { margin-top: 0.75rem; }
+  html[lang="ar"] :is(.workflow p, .about div) { line-height: 1.75; }
+  @media (min-width: 48rem) {
+    .workflow li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 3rem; }
   }
-}
-@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-height: 600px) and (min-width: 1024px) and (aspect-ratio > 3/2) {
-  @layer components {
-    .panel { display: block; height: calc(var(--hold) * 1svh); }
-    .panel::before { content: none; }
-    .panel[data-pose="0"] { min-height: 0; }
-    .panel .panel-place { inset-block: 0 auto; height: 0; }
-    /* The last one lasts as long as the picture, which a hidden address bar makes taller. */
-    .panel[data-pose="4"] { height: 100lvh; }
-    .panel[data-pose] .panel-box {
-      top: 0; bottom: auto; height: 100svh; padding-block: 4rem 0;
-      display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 0;
-    }
-    .scene-still img { object-position: var(--wide) 50%; }
-    .scene-shade {
-      --copy: calc(var(--edge) + 29rem);
-      --side: to right;
-      background:
-        linear-gradient(to bottom, transparent calc(100% - 5svh), var(--color-ink)),
-        linear-gradient(var(--side), rgb(14 26 31 / 0.9) calc(var(--copy) * 0.8), rgb(14 26 31 / 0.84) var(--copy), rgb(14 26 31 / 0.3) calc(var(--copy) + 7rem), transparent calc(var(--copy) + 14rem));
-    }
-    [dir="rtl"] .scene-shade { --side: to left; }
-    .scene .scene-switch { top: auto; bottom: 1.5rem; inset-inline-end: 1.5rem; }
-    /* Wide and low, so from above it stays under the last line instead of hiding it. */
-    .scene-label {
-      display: block; position: absolute; bottom: 1.5rem; inset-inline-end: 5.25rem; max-width: min(44rem, calc(100% - var(--edge) - 36rem)); padding: 0.5rem 1rem;
-      border-radius: var(--radius-md); background: var(--color-ink); color: var(--color-fog); pointer-events: none;
-    }
+  @media (min-width: 64rem) {
+    .workflow { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2.5vw; margin-top: 3rem; padding-top: 1.5rem; }
+    .workflow li { display: block; }
+    .workflow p { margin-top: 0.5rem; }
+    .about { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 5vw; }
   }
 }
 
 @media print {
-  .story .panel-box { display: block; padding-block: 0 1.5rem; }
-  .story .panel[data-pose="0"] .panel-box { padding-top: 6rem; }
-  .story .flow-still { display: none; }
-  .story .panel-copy { opacity: 1 !important; mask-image: none !important; max-width: 38rem; }
+  .story .question-fixed, .story .still, .story .scene-track, .story .topic-names, .story .record-pages { display: none; }
+  .story .words { opacity: 1 !important; transform: none !important; max-width: 38rem; padding-block: 0 1.5rem; }
+  .story .part[data-part="hero"] .words { padding-top: 6rem; }
+  .story ol, .story b { color: var(--night); }
 }
 
-/* After the hall: plain type on the same ground. */
 @layer components {
-  .workflow { display: grid; gap: 1.25rem; margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--color-fog); }
-  .workflow h3 { font-family: var(--font-display); font-size: 1.3125rem; line-height: 1.4; }
-  .workflow p { max-width: 38rem; margin-top: 0.125rem; font-size: 1.0625rem; color: var(--color-fog); }
-  .about { display: grid; gap: 1.5rem; }
-  @media (min-width: 48rem) {
-    .workflow li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 3rem; }
-    .workflow p { margin-top: 0; }
-  }
-}
-@media (min-width: 1024px) and (aspect-ratio > 3/2) {
-  @layer components {
-    .workflow { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2.5rem; margin-top: 3.5rem; padding-top: 1.75rem; }
-    .workflow li { display: block; }
-    .workflow p { margin-top: 0.75rem; }
-    .about { grid-template-columns: minmax(0, 29rem) minmax(0, 1fr); column-gap: 4rem; }
-  }
+  .site-footer { font-size: clamp(1rem, 0.85vw, 1.3125rem); }
 }

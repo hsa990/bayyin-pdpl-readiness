@@ -4,7 +4,7 @@ import { useEffect } from "react";
 const AT_MOST = 3000;
 
 /**
- * Links within the page and the Tab key travel through the hall. Everything else, above all coming back
+ * Links within the page and the Tab key travel through the story. Everything else, above all coming back
  * from another page, goes straight to its place. globals.css turns the attribute into smooth scrolling.
  */
 export function useSmoothJumps() {
