@@ -116,7 +116,7 @@ export const en = {
     trustLink: "Read the methodology and source register",
     closingTitle: "Open the full assessment",
     closingBody: "It covers a fictional online store with 50 employees. You can change its answers, findings and actions without an account. Your changes stay in this browser, and you can restore the original at any time.",
-    footerAbout: "A portfolio project by Hisham Albaiti, built with AI-assisted development.",
+    footerAbout: "A portfolio project by Hisham Albaiti.",
     footerLimits: "Limitations",
     footerGithub: "Source on GitHub",
     footerName: "Bayyin means “clear” in Arabic. It is a working name for this project.",
@@ -529,7 +529,7 @@ export const en = {
     limits: [
       "This is a functional portfolio demo and an educational tool. It is not legal advice, an official audit or a certification of compliance.",
       "The 20 questions are a selection. They do not cover every obligation, exemption or sector rule.",
-      "Paraphrases were prepared with AI assistance from the official texts and have not been reviewed by a lawyer.",
+      "Paraphrases were prepared from the official texts and have not been reviewed by a lawyer.",
       "Demo data lives in your browser. Its history can be changed and must not be treated as an audit trail.",
       "There are no user accounts, so the reviewer and the organization are roles you play, not enforced permissions.",
     ],

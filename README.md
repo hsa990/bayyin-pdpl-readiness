@@ -130,6 +130,6 @@ The page transfers about 900 KB on a desktop window and 750 KB at phone size. Th
 
 ## Credits
 
-Project owner: [Hisham Albaiti](https://github.com/hsa990) ([LinkedIn](https://www.linkedin.com/in/hishamalbaiti/)), who set the brief, scope and requirements. Design, code, source research and tests were produced with AI-assisted development using Claude Code.
+Project owner: [Hisham Albaiti](https://github.com/hsa990) ([LinkedIn](https://www.linkedin.com/in/hishamalbaiti/)), who set the brief, scope and requirements.
 
 Code is under the [MIT License](LICENSE). The Readex Pro and IBM Plex Sans Arabic fonts are under the SIL Open Font License ([copy](public/fonts/OFL.txt)). Icons are from Lucide (ISC). The 3D scene and logo are original.
